@@ -26,19 +26,22 @@ function loadTeams(): SavedTeam[] {
   }
 }
 
-function PokemonPickerModal({ open, onClose, onPick }: {
+function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
+  list: Pokemon[] | null;
+  setList: (list: Pokemon[]) => void;
   open: boolean;
   onClose: () => void;
   onPick: (pokemon: Pokemon) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [list, setList] = useState<Pokemon[] | null>(null);
+  const [query, setQuery] = useState("");
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const element = dialog.current;
     if (!open || !element) return;
+    setQuery("");
     element.showModal();
     return () => element.close();
   }, [open]);
@@ -53,7 +56,7 @@ function PokemonPickerModal({ open, onClose, onPick }: {
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, [open, list, attempt]);
+  }, [open, list, attempt, setList]);
 
   if (!open) return null;
   return (
@@ -66,9 +69,10 @@ function PokemonPickerModal({ open, onClose, onPick }: {
         </div>
       ) : list ? (
         <div className="pokemon-choices">
-          {list.map(pokemon => (
+          <input type="search" placeholder="Search by name or number" aria-label="Search Pokémon" value={query} onChange={event => setQuery(event.target.value)} />
+          {list.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()) || String(p.id) === query.trim()).map(pokemon => (
             <button key={pokemon.id} onClick={() => onPick(pokemon)}>
-              <img src={pokemon.imageUrl} alt="" width="60" height="60" />
+              <img loading="lazy" src={pokemon.imageUrl} alt="" width="60" height="60" />
               {pokemon.name}
             </button>
           ))}
@@ -104,70 +108,134 @@ function App() {
     if (savedTeams.some(t => t.name.toLowerCase() === name.toLowerCase())) {
       return window.alert("A team with this name already exists");
     }
-    if (persist([...savedTeams, { name, team }])) setTeamName("");
+    if (persist([...savedTeams, { name, team }])) {
+      setSelectedName(name);
+      setTeamName("");
+    }
   }
 
   function deleteTeam(name: string) {
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
-      persist(savedTeams.filter(t => t.name !== name));
+      if (persist(savedTeams.filter(t => t.name !== name))) setSelectedName("");
     }
   }
 
+  const [list, setList] = useState<Pokemon[] | null>(null);
+  const [current, setCurrent] = useState<Pokemon>({
+    id: 25, name: "Pikachu", imageUrl: "/pikachu.png"
+  });
+  const [browsing, setBrowsing] = useState(false);
+  const [browseError, setBrowseError] = useState(false);
+  const [selectedName, setSelectedName] = useState("");
+  const emptySlot = team.indexOf(null);
+
+  async function browse(step: number) {
+    setBrowsing(true);
+    setBrowseError(false);
+    try {
+      const entries = list ?? await fetchPokemonList();
+      setList(entries);
+      const index = entries.findIndex(p => p.id === current.id);
+      setCurrent(entries[(index + step + entries.length) % entries.length]);
+    } catch {
+      setBrowseError(true);
+    } finally {
+      setBrowsing(false);
+    }
+  }
+
+  function place(pokemon: Pokemon, slot: number) {
+    setTeam(team.map((member, i) => i === slot ? pokemon : member));
+    setCurrent(pokemon);
+    setActiveSlot(null);
+    setSelectedName("");
+    setBrowseError(false);
+  }
+
   return (
-    <main className="app-container">
-      <h1 className="main-title">Pokémon Team Lobby</h1>
-      <div className="lobby-sidebar-row">
-        <div className="lobby">
-          <div className="team-slots">
+    <main className="dex">
+      <section className="reader">
+        <header>
+          <div className="lens" aria-hidden="true" />
+          <div className="lights" aria-hidden="true"><i /><i /><i /></div>
+          <h1>Pokédex</h1>
+        </header>
+        <div className="reader-body">
+          <div className="bezel">
+            <div className="display" aria-live="polite">
+              <div className="readout"><span>No. {String(current.id).padStart(3, "0")}</span><i className="signal" /></div>
+              <img src={current.imageUrl} alt={current.name} />
+              <strong>{current.name}</strong>
+            </div>
+            <div className="bezel-bottom"><i /><div className="speaker" /></div>
+          </div>
+          <div className="controls">
+            <div className="dpad">
+              {[[0,-10],[1,-1],[2,1],[3,10]].map(([i, step]) => (
+                <button key={step} disabled={browsing || activeSlot !== null}
+                  aria-label={["Back 10", "Previous Pokémon", "Next Pokémon", "Forward 10"][i]}
+                  onClick={() => browse(step)}>{["▲","◀","▶","▼"][i]}</button>
+              ))}
+            </div>
+            <div className="actions">
+              <button className="add" disabled={emptySlot < 0 || browsing}
+                onClick={() => place(current, emptySlot)}>
+                {emptySlot < 0 ? "Team full" : "+ Add to team"}
+              </button>
+              <button className="browse" disabled={browsing} onClick={() => setActiveSlot(-1)}>Browse Pokémon</button>
+            </div>
+          </div>
+          {browseError && <p role="alert">Couldn’t load Pokémon. Try the controls again.</p>}
+        </div>
+      </section>
+      <div className="hinge" aria-hidden="true"><i /><i /></div>
+      <section className="panel">
+        <div className="roster">
+          <h2><i className="ball" />My team <span>{team.filter(Boolean).length} / 6</span></h2>
+          <div className="slots">
             {team.map((pokemon, idx) => (
-              <button key={idx} className={pokemon ? "slot" : "slot empty"}
+              <button key={idx} className="slot" disabled={browsing}
                 aria-label={`Slot ${idx + 1}, ${pokemon?.name ?? "empty"}`}
                 onClick={() => setActiveSlot(idx)}>
-                {pokemon && <img src={pokemon.imageUrl} alt="" />}
-                <span>{pokemon?.name ?? "+"}</span>
+                <small>0{idx + 1}</small>
+                {pokemon ? <><img src={pokemon.imageUrl} alt="" /><span>{pokemon.name}</span></> : <b>+</b>}
               </button>
             ))}
           </div>
         </div>
-        <aside className="sidebar">
-          <h2>Saved Teams</h2>
-          <select aria-label="Load a saved team" value="" onChange={event => {
-            const selected = savedTeams.find(t => t.name === event.target.value);
-            if (selected) setTeam(selected.team);
-          }}>
-            <option value="" disabled>Select a team</option>
-            {savedTeams.map(t => <option key={t.name}>{t.name}</option>)}
-          </select>
-          <form className="save-team" onSubmit={event => { event.preventDefault(); saveTeam(); }}>
-            <input type="text" aria-label="Team name" placeholder="Team name" value={teamName}
-              onChange={event => setTeamName(event.target.value)} />
-            <button>Save Team</button>
-          </form>
-          {storageError && <p role="alert">{storageError}</p>}
-          <ul className="saved-teams-list">
-            {savedTeams.map(t => (
-              <li key={t.name} className="saved-team-item">
-                <span>{t.name}</span>
-                <button className="delete-team-btn" aria-label={`Delete ${t.name}`}
-                  onClick={() => deleteTeam(t.name)}>🗑️</button>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      </div>
-      <div className="team-display">
-        <div className="team-pokemon-grid">
-          {team.map((pokemon, idx) => pokemon && (
-            <div key={idx} className="team-pokemon-item">
-              <img src={pokemon.imageUrl} alt={pokemon.name} />
-            </div>
-          ))}
+        <form onSubmit={event => { event.preventDefault(); saveTeam(); }}>
+          <input aria-label="Team name" placeholder="Team name" value={teamName}
+            onChange={event => setTeamName(event.target.value)} />
+          <button>Save Team</button>
+        </form>
+        {storageError && <p role="alert">{storageError}</p>}
+        <div className="library">
+          <h2>Saved teams</h2>
+          <div className="load">
+            <select aria-label="Load a saved team" value={selectedName} onChange={event => {
+              const selected = savedTeams.find(t => t.name === event.target.value);
+              if (selected) {
+                setTeam(selected.team);
+                setSelectedName(selected.name);
+                const first = selected.team.find(p => p);
+                if (first) setCurrent(first);
+              }
+            }}>
+              <option value="" disabled>{savedTeams.length ? "Select a team" : "No saved teams"}</option>
+              {savedTeams.map(t => <option key={t.name} value={t.name}>{t.name}</option>)}
+            </select>
+            <button disabled={!selectedName} aria-label={selectedName ? `Delete ${selectedName}` : "Delete team"}
+              onClick={() => deleteTeam(selectedName)}><i className="trash" /></button>
+          </div>
         </div>
-      </div>
+      </section>
       <PokemonPickerModal open={activeSlot !== null} onClose={() => setActiveSlot(null)}
-        onPick={pokemon => {
-          setTeam(team.map((slot, idx) => idx === activeSlot ? pokemon : slot));
-          setActiveSlot(null);
+        list={list} setList={setList} onPick={pokemon => {
+          if (activeSlot === -1) {
+            setCurrent(pokemon);
+            setActiveSlot(null);
+            setBrowseError(false);
+          } else if (activeSlot !== null) place(pokemon, activeSlot);
         }} />
     </main>
   );
