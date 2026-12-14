@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --ink: #202a3b;
   --rim: #641c32;
   --red: #ed354a;
@@ -65,37 +65,6 @@ h1 { margin: -15px 0 0 auto; font-size: 29px; text-transform: uppercase; letter-
 .signal { width: 21px; height: 16px; background: repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 6px); clip-path: polygon(0 75%,100% 0,100% 100%,0 100%); }
 .display img { height: 188px; width: 100%; object-fit: contain; filter: drop-shadow(0 9px 2px #174c552b); }
 .display strong { display: block; font-size: 26px; text-transform: uppercase; letter-spacing: 2px; padding-top: 4px; }
-.type-badges {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-top: 4px;
-  font: 700 10px/16px "Segoe UI", sans-serif;
-  color: #172133;
-  text-transform: capitalize;
-}
-.type-badges > span { border-radius: 5px; padding: 0 5px; box-shadow: inset 0 0 0 1px #17213330; }
-.display .type-badges { font-size: 13px; line-height: 22px; padding-bottom: 10px; gap: 6px; }
-.display .type-badges > span { padding: 0 12px; }
-.type-normal { background: #dddcd0; }
-.type-fire { background: #ff965f; }
-.type-water { background: #80baff; }
-.type-electric { background: #ffcf35; }
-.type-grass { background: #91dc86; }
-.type-ice { background: #93ecf0; }
-.type-fighting { background: #fa8880; }
-.type-poison { background: #d499e4; }
-.type-ground { background: #ebc685; }
-.type-flying { background: #bbc6ff; }
-.type-psychic { background: #ff93b7; }
-.type-bug { background: #c4dc67; }
-.type-rock { background: #d3bf89; }
-.type-ghost { background: #b7a3df; }
-.type-dragon { background: #a696ff; }
-.type-dark { background: #bcaea8; }
-.type-steel { background: #bdced8; }
-.type-fairy { background: #ffbce7; }
 .bezel-bottom { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 8px 4px 16px; }
 .bezel-bottom i { width: 19px; height: 19px; }
 .speaker { width: 50px; height: 21px; background: repeating-linear-gradient(var(--ink) 0 3px,transparent 3px 6px); }
@@ -143,75 +112,6 @@ form button { background: #ffda53; color: var(--ink); padding-inline: 19px; }
 .trash { width: 14px; height: 15px; border: 2px solid; border-top: 0; position: relative; margin-top: 5px; }
 .trash::before,.trash::after { content: ""; position: absolute; width: 18px; height: 2px; top: -4px; left: -4px; background: currentColor; }
 .trash::after { width: 8px; left: 1px; top: -7px; }
-.modal { margin: auto; background: #263547; padding: 26px; border: 6px solid var(--red); border-radius: 20px; color: white; width: min(96vw,900px); }
-.modal::backdrop { background: #0c1d2bc9; }
-.pokemon-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(106px,1fr));
-  align-content: start;
-  gap: 9px;
-  max-height: 60vh;
-  min-height: min(224px, 60vh);
-  overflow: auto;
-  margin: 14px 0;
-  padding-bottom: 5px;
-}
-.filters { display: grid; grid-template-columns: 1.4fr 1fr 1.3fr; gap: 8px; margin-top: 14px; }
-.filters input, .filter-dropdown { font: 600 14px "Segoe UI", sans-serif; }
-.filters input { padding: 10px 6px; }
-.filter-dropdown { position: relative; min-width: 0; }
-.filter-dropdown button, .filter-dropdown [role=listbox] {
-  width: 100%;
-  color: var(--ink);
-  background: #eff5dc;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-}
-.filter-dropdown button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  font: inherit;
-  height: 100%;
-  padding: 10px 8px;
-  box-shadow: inset 0 3px #0002;
-}
-.filter-dropdown button::after { content: "▾"; margin-left: 4px; }
-.filter-dropdown button[aria-expanded=true] { outline: 2px solid #ffcf35; }
-.filter-dropdown [role=listbox] {
-  --row-height: 36px;
-  position: absolute;
-  top: calc(100% + 5px);
-  z-index: 2;
-  border: 0;
-  outline: 2px solid var(--ink);
-  max-height: calc(6 * var(--row-height));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  box-shadow: 0 6px 16px #0004;
-}
-.filter-dropdown [role=option] {
-  display: flex;
-  align-items: center;
-  height: var(--row-height);
-  padding-inline: 8px;
-  border-bottom: 1px solid #20313d26;
-  cursor: pointer;
-}
-.filter-dropdown .active, .filter-dropdown [role=option]:hover { background: #ffcf35; }
-.pokemon-choices p { grid-column: 1/-1; }
-.pokemon-choices button { overflow-wrap: anywhere; }
-@media (max-width: 620px) {
-  .modal { padding: 18px; }
-  .filters { grid-template-columns: 2fr 3fr; }
-  .filters input { grid-column: 1/-1; }
-  .pokemon-choices { max-height: 48svh; min-height: min(224px,48svh); }
-  .filter-dropdown [role=listbox] { min-width: 130px; }
-  .filter-dropdown:last-child [role=listbox] { right: 0; min-width: 170px; }
-}
-.pokemon-choices button { font-size: 13px; padding: 6px 0; }
-.pokemon-choices img { margin: auto; }
 @media(max-width: 800px) {
   #root { padding: 18px 10px 32px; }
   .dex { max-width: 460px; grid-template-columns: 100%; }

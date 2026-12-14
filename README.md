@@ -2,9 +2,10 @@
 
 Browse 1,025 Pokémon across nine generations, filter by type or region, and save six-member teams in your browser.
 
-Run `npm ci` to install dependencies, then `npm start` to open the app at [localhost:3000](http://localhost:3000).
+Use Node.js 22.13+ on the 22.x line or Node.js 24. Run `npm ci` to install dependencies, then `npm start` to serve the app at [localhost:3000](http://localhost:3000).
 
-- `npm test -- --watchAll=false` runs the test suite once.
-- `npm run build` creates a production build in `build/`.
+- `npm test` runs the Vitest suite once. Use `npm run test:watch` during development.
+- `npm run build` type-checks the project and creates a Vite production build in `build/`.
+- `npm run preview` serves the production build locally.
 
 The catalog lives in `public/pokemon.json`. Pokémon artwork loads from the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites).

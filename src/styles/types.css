@@ -1,0 +1,31 @@
+.type-badges {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+  font: 700 10px/16px "Segoe UI", sans-serif;
+  color: #172133;
+  text-transform: capitalize;
+}
+.type-badges > span { border-radius: 5px; padding: 0 5px; box-shadow: inset 0 0 0 1px #17213330; }
+.display .type-badges { font-size: 13px; line-height: 22px; padding-bottom: 10px; gap: 6px; }
+.display .type-badges > span { padding: 0 12px; }
+.type-normal { background: #dddcd0; }
+.type-fire { background: #ff965f; }
+.type-water { background: #80baff; }
+.type-electric { background: #ffcf35; }
+.type-grass { background: #91dc86; }
+.type-ice { background: #93ecf0; }
+.type-fighting { background: #fa8880; }
+.type-poison { background: #d499e4; }
+.type-ground { background: #ebc685; }
+.type-flying { background: #bbc6ff; }
+.type-psychic { background: #ff93b7; }
+.type-bug { background: #c4dc67; }
+.type-rock { background: #d3bf89; }
+.type-ghost { background: #b7a3df; }
+.type-dragon { background: #a696ff; }
+.type-dark { background: #bcaea8; }
+.type-steel { background: #bdced8; }
+.type-fairy { background: #ffbce7; }
