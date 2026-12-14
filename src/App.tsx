@@ -92,7 +92,16 @@ function FilterDropdown({ label, options, value, onChange }: {
   );
 }
 
-function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
+function TypeBadges({ types }: { types: string[] }) {
+  return (
+    <span className="type-badges">
+      {types.map(type => <span key={type} className={`type-${type}`}>{type}</span>)}
+    </span>
+  );
+}
+
+function PokemonPickerModal({ open, onClose, onPick, list, setList, blockedIds }: {
+  blockedIds: Set<number>;
   list: DexEntry[] | null;
   setList: (list: DexEntry[]) => void;
   open: boolean;
@@ -161,9 +170,12 @@ function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
           <div className="pokemon-choices" key={JSON.stringify([search, type, generation])}>
             {!matches.length && <p role="status">No Pok?mon match these filters.</p>}
             {matches.map(pokemon => (
-              <button key={pokemon.id} onClick={() => onPick(pokemon)}>
+              <button key={pokemon.id} disabled={blockedIds.has(pokemon.id)}
+                title={blockedIds.has(pokemon.id) ? "Already on team" : undefined}
+                onClick={() => onPick(pokemon)}>
                 <img loading="lazy" src={pokemon.imageUrl} alt="" width="60" height="60" />
-                {pokemon.name}
+                <span>{pokemon.name}</span>
+                <TypeBadges types={pokemon.types} />
               </button>
             ))}
           </div>
@@ -219,6 +231,22 @@ function App() {
   const [browseError, setBrowseError] = useState(false);
   const [selectedName, setSelectedName] = useState("");
   const emptySlot = team.indexOf(null);
+  const teamIds = new Set(team.flatMap(member => member ? [member.id] : []));
+  const onTeam = teamIds.has(current.id);
+  const currentTypes = list?.find(entry => entry.id === current.id)?.types ??
+    (current.id === 25 ? ["electric"] : []);
+
+  // Older saved teams contain only the ID, name and artwork.
+  useEffect(() => {
+    if (list || current.id === 25 || activeSlot !== null) return;
+    const controller = new AbortController();
+    fetchPokemonList(controller.signal).then(entries => {
+      if (!controller.signal.aborted) setList(entries);
+    }).catch(() => {
+      if (!controller.signal.aborted) setBrowseError(true);
+    });
+    return () => controller.abort();
+  }, [list, current.id, activeSlot]);
 
   async function browse(step: number) {
     setBrowsing(true);
@@ -236,6 +264,7 @@ function App() {
   }
 
   function place(pokemon: Pokemon, slot: number) {
+    if (slot < 0 || teamIds.has(pokemon.id)) return;
     setTeam(team.map((member, i) => i === slot ? pokemon : member));
     setCurrent(pokemon);
     setActiveSlot(null);
@@ -257,6 +286,7 @@ function App() {
               <div className="readout"><span>No. {String(current.id).padStart(3, "0")}</span><i className="signal" /></div>
               <img src={current.imageUrl} alt={current.name} />
               <strong>{current.name}</strong>
+              <TypeBadges types={currentTypes} />
             </div>
             <div className="bezel-bottom"><i /><div className="speaker" /></div>
           </div>
@@ -269,9 +299,9 @@ function App() {
               ))}
             </div>
             <div className="actions">
-              <button className="add" disabled={emptySlot < 0 || browsing}
+              <button className="add" disabled={onTeam || emptySlot < 0 || browsing}
                 onClick={() => place(current, emptySlot)}>
-                {emptySlot < 0 ? "Team full" : "+ Add to team"}
+                {onTeam ? "Already on team" : emptySlot < 0 ? "Team full" : "+ Add to team"}
               </button>
               <button className="browse" disabled={browsing} onClick={() => setActiveSlot(-1)}>Browse Pokémon</button>
             </div>
@@ -282,7 +312,7 @@ function App() {
       <div className="hinge" aria-hidden="true"><i /><i /></div>
       <section className="panel">
         <div className="roster">
-          <h2><i className="ball" />My team <span>{team.filter(Boolean).length} / 6</span></h2>
+          <h2><i className="ball" />My favorite lineup <span>{team.filter(Boolean).length} / 6</span></h2>
           <div className="slots">
             {team.map((pokemon, idx) => (
               <button key={idx} className="slot" disabled={browsing}
@@ -306,7 +336,9 @@ function App() {
             <select aria-label="Load a saved team" value={selectedName} onChange={event => {
               const selected = savedTeams.find(t => t.name === event.target.value);
               if (selected) {
-                setTeam(selected.team);
+                setTeam(selected.team.map((member, index, members) =>
+                  member && members.findIndex(p => p?.id === member.id) === index ? member : null
+                ));
                 setSelectedName(selected.name);
                 const first = selected.team.find(p => p);
                 if (first) setCurrent(first);
@@ -321,6 +353,7 @@ function App() {
         </div>
       </section>
       <PokemonPickerModal open={activeSlot !== null} onClose={() => setActiveSlot(null)}
+        blockedIds={activeSlot === -1 ? new Set() : teamIds}
         list={list} setList={setList} onPick={pokemon => {
           if (activeSlot === -1) {
             setCurrent(pokemon);

@@ -63,8 +63,39 @@ h1 { margin: -15px 0 0 auto; font-size: 29px; text-transform: uppercase; letter-
 }
 .readout { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0; font-size: 16px; }
 .signal { width: 21px; height: 16px; background: repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 6px); clip-path: polygon(0 75%,100% 0,100% 100%,0 100%); }
-.display img { height: 214px; width: 100%; object-fit: contain; filter: drop-shadow(0 9px 2px #174c552b); }
-.display strong { display: block; font-size: 26px; text-transform: uppercase; letter-spacing: 2px; padding: 4px 0 10px; }
+.display img { height: 188px; width: 100%; object-fit: contain; filter: drop-shadow(0 9px 2px #174c552b); }
+.display strong { display: block; font-size: 26px; text-transform: uppercase; letter-spacing: 2px; padding-top: 4px; }
+.type-badges {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+  font: 700 10px/16px "Segoe UI", sans-serif;
+  color: #172133;
+  text-transform: capitalize;
+}
+.type-badges > span { border-radius: 5px; padding: 0 5px; box-shadow: inset 0 0 0 1px #17213330; }
+.display .type-badges { font-size: 13px; line-height: 22px; padding-bottom: 10px; gap: 6px; }
+.display .type-badges > span { padding: 0 12px; }
+.type-normal { background: #dddcd0; }
+.type-fire { background: #ff965f; }
+.type-water { background: #80baff; }
+.type-electric { background: #ffcf35; }
+.type-grass { background: #91dc86; }
+.type-ice { background: #93ecf0; }
+.type-fighting { background: #fa8880; }
+.type-poison { background: #d499e4; }
+.type-ground { background: #ebc685; }
+.type-flying { background: #bbc6ff; }
+.type-psychic { background: #ff93b7; }
+.type-bug { background: #c4dc67; }
+.type-rock { background: #d3bf89; }
+.type-ghost { background: #b7a3df; }
+.type-dragon { background: #a696ff; }
+.type-dark { background: #bcaea8; }
+.type-steel { background: #bdced8; }
+.type-fairy { background: #ffbce7; }
 .bezel-bottom { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 8px 4px 16px; }
 .bezel-bottom i { width: 19px; height: 19px; }
 .speaker { width: 50px; height: 21px; background: repeating-linear-gradient(var(--ink) 0 3px,transparent 3px 6px); }
@@ -190,7 +221,7 @@ form button { background: #ffda53; color: var(--ink); padding-inline: 19px; }
   h1 { font-size: 21px; }
   .lens { width: 56px; height: 56px; }
   .lights i { width: 12px; height: 12px; }
-  .display img { height: 165px; }
+  .display img { height: 139px; }
   .reader-body,.panel { padding: 18px 5% 25px; }
   .actions button,form button { font-size: 14px; padding-inline: 6px; }
   .dpad { width: 96px; }
