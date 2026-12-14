@@ -22,16 +22,30 @@ test("restores saved teams under Strict Mode and ignores malformed entries", () 
 test("retries a failed request and saves, reloads and deletes a team", async () => {
   const fetchMock = jest.fn()
     .mockResolvedValueOnce({ ok: false, status: 503 })
-    .mockResolvedValueOnce({ ok: true, json: async () => ({
-      results: [{ name: "pikachu", url: "https://pokeapi.co/api/v2/pokemon/25/" }]
-    }) });
+    .mockResolvedValueOnce({ ok: true, json: async () => [
+      { id: 25, name: "pikachu", generation: 1, types: ["electric"] },
+      { id: 130, name: "gyarados", generation: 1, types: ["water", "flying"] },
+      { id: 912, name: "quaxly", generation: 9, types: ["water"] }
+    ] });
   const originalFetch = global.fetch;
   global.fetch = fetchMock;
   try {
     const { unmount } = render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Slot 3, empty" }));
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Pikachu" }));
+    const type = await screen.findByLabelText("Type");
+    const generation = screen.getByLabelText("Generation");
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(type, { target: { value: "water" } });
+    expect(screen.queryByRole("button", { name: "Pikachu" })).toBeNull();
+    expect(screen.getByText("Quaxly")).toBeInTheDocument();
+    fireEvent.change(generation, { target: { value: "1" } });
+    expect(screen.queryByText("Quaxly")).toBeNull();
+    expect(screen.getByText("Gyarados")).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "#025" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No Pok?mon");
+    fireEvent.change(type, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pikachu" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Kanto" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
     unmount();

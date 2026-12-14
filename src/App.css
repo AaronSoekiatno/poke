@@ -112,10 +112,19 @@ form button { background: #ffda53; color: var(--ink); padding-inline: 19px; }
 .trash { width: 14px; height: 15px; border: 2px solid; border-top: 0; position: relative; margin-top: 5px; }
 .trash::before,.trash::after { content: ""; position: absolute; width: 18px; height: 2px; top: -4px; left: -4px; background: currentColor; }
 .trash::after { width: 8px; left: 1px; top: -7px; }
-.modal { margin: auto; background: #263547; padding: 20px; border: 6px solid var(--red); border-radius: 20px; color: white; width: min(94vw,650px); }
+.modal { margin: auto; background: #263547; padding: 20px; border: 6px solid var(--red); border-radius: 20px; color: white; width: min(94vw,760px); }
 .modal::backdrop { background: #0c1d2bc9; }
-.pokemon-choices { display: grid; grid-template-columns: repeat(auto-fit,minmax(95px,1fr)); gap: 9px; max-height: 60vh; overflow: auto; margin: 14px 0; padding-bottom: 5px; }
-.pokemon-choices input { grid-column: 1/-1; position: sticky; top: 0; z-index: 1; }
+.pokemon-choices { display: grid; grid-template-columns: repeat(auto-fill,minmax(106px,1fr)); gap: 9px; max-height: 60vh; overflow: auto; margin: 14px 0; padding-bottom: 5px; }
+.filters { display: grid; grid-template-columns: 1.4fr 1fr 1.3fr; gap: 8px; margin-top: 14px; }
+.filters input, .filters select { font: 600 14px "Segoe UI", sans-serif; padding: 10px 6px; }
+.pokemon-choices p { grid-column: 1/-1; }
+.pokemon-choices button { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .modal { padding: 12px; }
+  .filters { grid-template-columns: 2fr 3fr; }
+  .filters input { grid-column: 1/-1; }
+  .pokemon-choices { max-height: 48svh; }
+}
 .pokemon-choices button { font-size: 13px; padding: 6px 0; }
 .pokemon-choices img { margin: auto; }
 @media(max-width: 800px) {

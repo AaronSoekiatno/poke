@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { fetchPokemonList, Pokemon } from "./api";
+import { DexEntry, fetchPokemonList, Pokemon, regions } from "./api";
 import "./App.css";
 
 type Team = (Pokemon | null)[];
@@ -27,14 +27,16 @@ function loadTeams(): SavedTeam[] {
 }
 
 function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
-  list: Pokemon[] | null;
-  setList: (list: Pokemon[]) => void;
+  list: DexEntry[] | null;
+  setList: (list: DexEntry[]) => void;
   open: boolean;
   onClose: () => void;
   onPick: (pokemon: Pokemon) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
+  const [type, setType] = useState("");
+  const [generation, setGeneration] = useState("");
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -42,6 +44,8 @@ function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
     const element = dialog.current;
     if (!open || !element) return;
     setQuery("");
+    setType("");
+    setGeneration("");
     element.showModal();
     return () => element.close();
   }, [open]);
@@ -59,6 +63,13 @@ function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
   }, [open, list, attempt, setList]);
 
   if (!open) return null;
+  const search = query.trim().toLowerCase().replace(/-/g, " ");
+  const types = Array.from(new Set(list?.flatMap(p => p.types))).sort();
+  const matches = list?.filter(p =>
+    (!type || p.types.includes(type)) &&
+    (!generation || p.generation === Number(generation)) &&
+    (p.name.toLowerCase().includes(search) || p.id === Number(search.replace(/^#/, "")))
+  ) ?? [];
   return (
     <dialog ref={dialog} className="modal" aria-labelledby="picker-title"
       onCancel={event => { event.preventDefault(); onClose(); }}>
@@ -68,15 +79,31 @@ function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
           Couldn’t load Pokémon. <button onClick={() => setAttempt(a => a + 1)}>Retry</button>
         </div>
       ) : list ? (
-        <div className="pokemon-choices">
-          <input type="search" placeholder="Search by name or number" aria-label="Search Pokémon" value={query} onChange={event => setQuery(event.target.value)} />
-          {list.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()) || String(p.id) === query.trim()).map(pokemon => (
-            <button key={pokemon.id} onClick={() => onPick(pokemon)}>
-              <img loading="lazy" src={pokemon.imageUrl} alt="" width="60" height="60" />
-              {pokemon.name}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="filters">
+            <input type="search" placeholder="Name or number" aria-label="Search Pok?mon"
+              value={query} onChange={event => setQuery(event.target.value)} />
+            <select aria-label="Type" value={type} onChange={event => setType(event.target.value)}>
+              <option value="">All types</option>
+              {types.map(t => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
+            </select>
+            <select aria-label="Generation" value={generation} onChange={event => setGeneration(event.target.value)}>
+              <option value="">All generations</option>
+              {regions.map((region, i) => (
+                <option key={region} value={i + 1}>{region} (Gen {i + 1})</option>
+              ))}
+            </select>
+          </div>
+          <div className="pokemon-choices" key={JSON.stringify([search, type, generation])}>
+            {!matches.length && <p role="status">No Pok?mon match these filters.</p>}
+            {matches.map(pokemon => (
+              <button key={pokemon.id} onClick={() => onPick(pokemon)}>
+                <img loading="lazy" src={pokemon.imageUrl} alt="" width="60" height="60" />
+                {pokemon.name}
+              </button>
+            ))}
+          </div>
+        </>
       ) : <p role="status">Loading...</p>}
       <button onClick={onClose}>Close</button>
     </dialog>
@@ -120,7 +147,7 @@ function App() {
     }
   }
 
-  const [list, setList] = useState<Pokemon[] | null>(null);
+  const [list, setList] = useState<DexEntry[] | null>(null);
   const [current, setCurrent] = useState<Pokemon>({
     id: 25, name: "Pikachu", imageUrl: "/pikachu.png"
   });
