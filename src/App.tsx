@@ -26,6 +26,72 @@ function loadTeams(): SavedTeam[] {
   }
 }
 
+function FilterDropdown({ label, options, value, onChange }: {
+  label: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = React.useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const selected = options.findIndex(option => option.value === value);
+  const [active, setActive] = useState<number | null>(null);
+  const expanded = active !== null;
+
+  useEffect(() => {
+    if (active !== null) menu.current?.children[active]?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
+
+  function choose(index: number) {
+    onChange(options[index].value);
+    setActive(null);
+  }
+
+  function handleKey(event: React.KeyboardEvent) {
+    const index = active ?? selected;
+    switch (event.key) {
+      case "ArrowDown": setActive(Math.min(index + 1, options.length - 1)); break;
+      case "ArrowUp": setActive(Math.max(index - 1, 0)); break;
+      case "Home": setActive(0); break;
+      case "End": setActive(options.length - 1); break;
+      case "Escape":
+        if (!expanded) return;
+        setActive(null);
+        break;
+      case "Enter":
+      case " ":
+        if (active === null) setActive(selected);
+        else choose(active);
+        break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+
+  return (
+    <div className="filter-dropdown">
+      <button role="combobox" aria-label={label} aria-expanded={expanded}
+        aria-controls={id} aria-activedescendant={expanded ? `${id}-${active}` : undefined}
+        onClick={() => setActive(expanded ? null : selected)}
+        onBlur={() => setActive(null)} onKeyDown={handleKey}>
+        {options[selected].label}
+      </button>
+      {expanded && (
+        <div ref={menu} id={id} role="listbox" aria-label={label}
+          onMouseDown={event => event.preventDefault()}>
+          {options.map((option, index) => (
+            <div key={option.value} id={`${id}-${index}`} role="option"
+              aria-selected={index === selected} className={index === active ? "active" : ""}
+              onClick={() => choose(index)}>
+              {option.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
   list: DexEntry[] | null;
   setList: (list: DexEntry[]) => void;
@@ -81,18 +147,16 @@ function PokemonPickerModal({ open, onClose, onPick, list, setList }: {
       ) : list ? (
         <>
           <div className="filters">
-            <input type="search" placeholder="Name or number" aria-label="Search Pok?mon"
+            <input type="search" placeholder="Search Pokémon" aria-label="Search Pok?mon"
               value={query} onChange={event => setQuery(event.target.value)} />
-            <select aria-label="Type" value={type} onChange={event => setType(event.target.value)}>
-              <option value="">All types</option>
-              {types.map(t => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
-            </select>
-            <select aria-label="Generation" value={generation} onChange={event => setGeneration(event.target.value)}>
-              <option value="">All generations</option>
-              {regions.map((region, i) => (
-                <option key={region} value={i + 1}>{region} (Gen {i + 1})</option>
-              ))}
-            </select>
+            <FilterDropdown label="Type" value={type} onChange={setType} options={[
+              { value: "", label: "All types" },
+              ...types.map(t => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }))
+            ]} />
+            <FilterDropdown label="Generation" value={generation} onChange={setGeneration} options={[
+              { value: "", label: "All generations" },
+              ...regions.map((region, i) => ({ value: String(i + 1), label: `${region} (Gen ${i + 1})` }))
+            ]} />
           </div>
           <div className="pokemon-choices" key={JSON.stringify([search, type, generation])}>
             {!matches.length && <p role="status">No Pok?mon match these filters.</p>}
