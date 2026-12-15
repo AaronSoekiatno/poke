@@ -1,9 +1,60 @@
+import { randomBytes } from "node:crypto";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+// Only the development server injects React Refresh scripts and live styles.
+const devNonce = randomBytes(24).toString("base64");
+
+function contentPolicy(nonce?: string) {
+  const local = nonce ? `'self' 'nonce-${nonce}'` : "'self'";
+  return [
+    "default-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    `script-src ${local}`,
+    `style-src ${local}`,
+    "img-src 'self' https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/",
+    "manifest-src 'self'",
+    nonce ? "connect-src 'self' ws://localhost:3000 ws://127.0.0.1:3000" : "connect-src 'self'",
+  ].join("; ");
+}
+
+function securityHeaders(nonce?: string) {
+  return {
+    "Content-Security-Policy": contentPolicy(nonce) + "; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  };
+}
+
+const productionHeaders = securityHeaders();
+
 export default defineConfig({
-  plugins: [react()],
-  server: { port: 3000, strictPort: true },
+  plugins: [
+    react(),
+    {
+      name: "development-csp",
+      apply: "serve",
+      config: () => ({ html: { cspNonce: devNonce } }),
+    },
+    {
+      name: "static-security-headers",
+      apply: "build",
+      transformIndexHtml(html) {
+        // Static hosts without header support can still enforce resource restrictions.
+        return html.replace("<head>", `<head>
+    <meta http-equiv="Content-Security-Policy" content="${contentPolicy()}" />`);
+      },
+      generateBundle() {
+        const lines = Object.entries(productionHeaders).map(([name, value]) => `  ${name}: ${value}`);
+        this.emitFile({ type: "asset", fileName: "_headers", source: `/*\n${lines.join("\n")}\n` });
+      },
+    },
+  ],
+  server: { port: 3000, strictPort: true, headers: securityHeaders(devNonce) },
+  preview: { headers: productionHeaders },
   build: { outDir: "build" },
   test: {
     environment: "jsdom",

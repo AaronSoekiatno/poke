@@ -9,3 +9,7 @@ Use Node.js 22.13+ on the 22.x line or Node.js 24. Run `npm ci` to install depen
 - `npm run preview` serves the production build locally.
 
 The catalog lives in `public/pokemon.json`. Pokémon artwork loads from the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites).
+
+## Hosting
+
+Deploy the contents of `build/`, including the generated `_headers` file. If your host ignores that file, configure the listed response headers for all paths in the host's settings. The HTML fallback enforces resource restrictions and referrer privacy. Framing protection, MIME sniffing prevention, and browser permission restrictions require HTTP headers.
