@@ -95,13 +95,13 @@ export function TeamMenu({ selectedName, savedTeams, dirty, isSaved, nameError,
     <div className="save-menu" ref={menu} onKeyDown={event => {
       if (open && event.key === "Escape") close();
     }}>
-      <h1>
+      <h2>
         <button ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}
           aria-description={dirty ? "Unsaved changes" : undefined}>
           <span>{selectedName || "Untitled Team"}</span>
           {dirty && <i title="Unsaved changes" aria-hidden="true" />}
         </button>
-      </h1>
+      </h2>
       {open && (
         <div className="team-options">
           <button onClick={() => edit("rename")}><Icon name="rename" />Rename Team</button>

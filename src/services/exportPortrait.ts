@@ -1,0 +1,77 @@
+async function loadImage(url: string) {
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+export async function exportPortrait(field: HTMLElement, scene: string, shadows: boolean, name: string) {
+  const width = field.clientWidth;
+  const height = field.clientHeight;
+  const bounds = field.getBoundingClientRect();
+  const sprites = Array.from(field.querySelectorAll<HTMLImageElement>(".member img"), image => {
+    const rect = image.getBoundingClientRect();
+    return {
+      url: image.src,
+      x: rect.left - bounds.left - field.clientLeft,
+      y: rect.top - bounds.top - field.clientTop,
+      width: rect.width,
+      height: rect.height,
+      layer: Number(image.parentElement?.style.getPropertyValue("--layer")),
+    };
+  }).sort((a, b) => a.layer - b.layer);
+  if (!width || !height || !sprites.length) throw new Error("The portrait is empty.");
+
+  const base = import.meta.env.BASE_URL;
+  const [background, trainer, ...images] = await Promise.all([
+    loadImage(base + scene),
+    loadImage(base + "trainer.svg"),
+    ...sprites.map(sprite => loadImage(sprite.url)),
+  ]);
+  const canvas = document.createElement("canvas");
+  const scale = 1400 / width;
+  canvas.width = 1400;
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas is unavailable.");
+  context.scale(scale, scale);
+  context.drawImage(background, 0, 0, width, height);
+
+  const shadow = (x: number, y: number, radiusX: number, radiusY: number) => {
+    if (!shadows) return;
+    context.fillStyle = "#185b4c66";
+    context.beginPath();
+    context.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
+    context.fill();
+  };
+
+  // Match the trainer and ground shadows to their placement in App.css.
+  const trainerWidth = width * 0.14;
+  const trainerHeight = trainerWidth * 96 / 56;
+  const trainerTop = height * 0.74 - trainerHeight;
+  shadow(width / 2, trainerTop + trainerHeight * 0.94, trainerWidth * 0.47, trainerHeight * 0.052);
+  context.drawImage(trainer, width * 0.43, trainerTop, trainerWidth, trainerHeight);
+
+  sprites.forEach((sprite, i) => {
+    const image = images[i];
+    const fit = Math.min(sprite.width / image.naturalWidth, sprite.height / image.naturalHeight);
+    const drawWidth = image.naturalWidth * fit;
+    const drawHeight = image.naturalHeight * fit;
+    const center = sprite.x + sprite.width / 2;
+    const bottom = sprite.y + sprite.height;
+    shadow(center, bottom - sprite.height * 0.05, sprite.width * 0.43, sprite.height * 0.05);
+    context.drawImage(image, center - drawWidth / 2, bottom - drawHeight, drawWidth, drawHeight);
+  });
+
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error("Could not encode the portrait.");
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${name.replace(/[<>:"/\\|?*]/g, "-").trim() || "My Pokémon team"}.png`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

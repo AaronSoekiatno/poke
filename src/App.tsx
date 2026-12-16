@@ -1,3 +1,4 @@
+import { SiteHeader } from "./components/SiteHeader";
 import { useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
@@ -24,38 +25,50 @@ export default function App() {
   }
 
   return (
-    <main className="dex">
-      <section className="panel">
-        <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu} />
-        {lineup.storageError && <p role="alert">{lineup.storageError}</p>}
-      </section>
-      <section className="reader">
-        <header>
-          <div className="lens" aria-hidden="true" />
-          <div className="lights" aria-hidden="true"><i /><i /><i /></div>
-          <h2>Pokédex</h2>
-        </header>
-        <div className="reader-body">
-          <PokedexScreen team={lineup.team} catalog={dex.list} activeSlot={activeSlot} onSlot={openPicker} />
-          <PokedexControls
-            activeSlot={activeSlot}
-            occupied={!!lineup.team[activeSlot]}
-            onSlot={setActiveSlot}
-            onChoose={() => openPicker(activeSlot)}
-            onRemove={() => lineup.place(null, activeSlot)}
+    <>
+      <SiteHeader />
+      <main className="landing">
+        <section id="build" aria-labelledby="build-title">
+          <div className="build-intro">
+            <h1 id="build-title">Build your dream lineup</h1>
+            <p>Pick 6 Pokémon <span aria-hidden="true">·</span> Share your team portrait</p>
+          </div>
+          <div className="dex">
+            <section className="panel">
+              <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
+                onStart={() => openPicker(0)} />
+              {lineup.storageError && <p role="alert">{lineup.storageError}</p>}
+            </section>
+            <section className="reader">
+              <header>
+                <div className="lens" aria-hidden="true" />
+                <div className="lights" aria-hidden="true"><i /><i /><i /></div>
+                <h2>Pokédex</h2>
+              </header>
+              <div className="reader-body">
+                <PokedexScreen team={lineup.team} catalog={dex.list} activeSlot={activeSlot} onSlot={openPicker} />
+                <PokedexControls
+                  activeSlot={activeSlot}
+                  occupied={!!lineup.team[activeSlot]}
+                  onSlot={setActiveSlot}
+                  onChoose={() => openPicker(activeSlot)}
+                  onRemove={() => lineup.place(null, activeSlot)}
+                />
+              </div>
+            </section>
+          </div>
+        </section>
+        {pickerOpen && (
+          <PokemonPickerModal
+            list={dex.list}
+            failed={dex.failed}
+            onRetry={dex.clearError}
+            blockedIds={lineup.teamIds}
+            onClose={() => setPickerOpen(false)}
+            onPick={pick}
           />
-        </div>
-      </section>
-      {pickerOpen && (
-        <PokemonPickerModal
-          list={dex.list}
-          failed={dex.failed}
-          onRetry={dex.clearError}
-          blockedIds={lineup.teamIds}
-          onClose={() => setPickerOpen(false)}
-          onPick={pick}
-        />
-      )}
-    </main>
+        )}
+      </main>
+    </>
   );
 }

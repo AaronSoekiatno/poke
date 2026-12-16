@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DexEntry, Position, Team } from "../types";
 import { TeamMenu, type TeamMenuProps } from "./TeamMenu";
+import { exportPortrait } from "../services/exportPortrait";
 
 interface Props {
   team: Team;
   catalog: DexEntry[] | null;
   onMove: (slot: number, position: Position) => void;
   menu: TeamMenuProps;
+  onStart: () => void;
 }
 
 function clamp(value: number) {
@@ -67,11 +69,27 @@ const backgrounds = [
   { file: "sakura.svg", name: "Sakura grove" },
 ];
 
-export function TeamPanel({ team, catalog, onMove, menu }: Props) {
+export function TeamPanel({ team, catalog, onMove, menu, onStart }: Props) {
   const [shadows, setShadows] = useState(true);
   const [scene, setScene] = useState(0);
   const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
+  const hasMembers = team.some(Boolean);
+
+  async function download() {
+    if (!portrait.current || exporting) return;
+    setExporting(true);
+    setExportError(false);
+    try {
+      await exportPortrait(portrait.current, background.file, shadows, menu.selectedName);
+    } catch {
+      setExportError(true);
+    } finally {
+      setExporting(false);
+    }
+  }
   const [fieldSize, setFieldSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const field = portrait.current!;
@@ -113,6 +131,11 @@ export function TeamPanel({ team, catalog, onMove, menu }: Props) {
       </div>
       <div ref={portrait} className="portrait" data-shadows={shadows} role="group" aria-label="Team portrait"
         style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")` }}>
+        {!hasMembers && (
+          <button type="button" className="landing-button portrait-start" onClick={onStart}>
+            <span aria-hidden="true">+</span> Pick your first Pokémon
+          </button>
+        )}
         {team.map((pokemon, idx) => {
           if (!pokemon) return null;
           // One metre occupies 13% of the field. Keep extreme sizes playable.
@@ -162,6 +185,14 @@ export function TeamPanel({ team, catalog, onMove, menu }: Props) {
           );
         })}
       </div>
+      {hasMembers && (
+        <div className="portrait-actions">
+          <button type="button" className="landing-button" disabled={exporting} onClick={download}>
+            {exporting ? "Preparing PNG…" : "Download portrait"}
+          </button>
+          {exportError && <p role="alert">Couldn’t download the portrait. Check that the artwork has loaded and try again.</p>}
+        </div>
+      )}
     </div>
   );
 }

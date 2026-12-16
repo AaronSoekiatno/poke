@@ -1,11 +1,12 @@
 {
-  "short_name": "Pokédex",
-  "name": "Pokémon Team Lobby",
+  "short_name": "ratemypoké",
+  "name": "ratemypoké",
   "icons": [
+    { "src": "mark.svg", "type": "image/svg+xml", "sizes": "any" },
     { "src": "pikachu.png", "type": "image/png", "sizes": "475x475" }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#202a3b",
+  "background_color": "#dbe8ee"
 }

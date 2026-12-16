@@ -6,7 +6,7 @@ import App from "./App";
 const saved = { name: "Kanto", team: Array(6).fill(null) };
 
 function openTeamMenu() {
-  fireEvent.click(within(screen.getByRole("heading", { level: 1 })).getByRole("button"));
+  fireEvent.click(within(document.querySelector(".save-menu h2")!).getByRole("button"));
 }
 
 function chooseTeamAction(name: string) {
@@ -106,12 +106,12 @@ test("renames a saved team without committing roster edits and guards unsaved ch
   load("Kanto");
   chooseTeamAction("Delete Team");
   expect(confirm).toHaveBeenCalledTimes(3);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Red");
+  expect(document.querySelector(".save-menu h2")!).toHaveTextContent("Red");
   expect(stored()).toHaveLength(2);
   chooseTeamAction("Save Team");
   expect(stored()).toEqual([saved, { ...saved, name: "Red" }]);
   chooseTeamAction("New Team");
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Untitled Team");
+  expect(document.querySelector(".save-menu h2")!).toHaveTextContent("Untitled Team");
   expect(confirm).toHaveBeenCalledTimes(3);
   confirm.mockRestore();
 });
@@ -191,8 +191,7 @@ test("navigates the six device slots and mirrors edits in the portrait", async (
   const portrait = screen.getByRole("group", { name: "Team portrait" });
   const slots = within(screen.getByRole("group", { name: "Team slots" }));
   expect(slots.getAllByRole("button")).toHaveLength(6);
-  expect(within(portrait).queryByRole("button")).toBeNull();
-  expect(portrait).toHaveTextContent(/^$/);
+  expect(within(portrait).getByRole("button", { name: "Pick your first Pokémon" })).toBeVisible();
   const above = screen.getByLabelText("Slot above");
   const below = screen.getByLabelText("Slot below");
   const left = screen.getByLabelText("Previous slot");
@@ -221,11 +220,21 @@ test("navigates the six device slots and mirrors edits in the portrait", async (
   expect(within(portrait).getByLabelText("Move Pikachu")).toBeVisible();
   expect(slots.getByLabelText("Slot 3, Pikachu")).toHaveTextContent(/^Pikachuelectric$/);
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-  expect(portrait).toBeEmptyDOMElement();
-  expect(portrait).toHaveTextContent(/^$/);
+  expect(within(portrait).getByRole("button", { name: "Pick your first Pokémon" })).toBeVisible();
   expect(slots.getByLabelText("Slot 3, empty")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("starts a team from the portrait and enables downloads after picking", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
+  }));
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Pick your first Pokémon" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Pikachu electric/i }));
+  expect(screen.getByRole("button", { name: "Slot 1, Pikachu" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Download portrait" })).toBeEnabled();
 });
 
 test("loading a legacy team restores types and clears repeated members without rewriting the save", async () => {
