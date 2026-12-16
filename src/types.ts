@@ -9,5 +9,6 @@ export interface DexEntry extends Pokemon {
   types: string[];
 }
 
-export type Team = (Pokemon | null)[];
+export type Position = { x: number; y: number };
+export type Team = ((Pokemon & { position?: Position }) | null)[];
 export type SavedTeam = { name: string; team: Team };

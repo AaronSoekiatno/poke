@@ -54,7 +54,7 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   fireEvent.click(screen.getByRole("button", { name: /Gyarados water flying/i }));
   expect(screen.getByLabelText("Slot 1, Gyarados")).toHaveTextContent("Gyaradoswaterflying");
   expect(screen.getByLabelText("Slot 3, Pikachu")).toHaveTextContent("Pikachuelectric");
-  expect(screen.getByRole("group", { name: "Team portrait" })).toHaveTextContent("GyaradosPikachu");
+  expect(screen.getByRole("group", { name: "Team portrait" })).toHaveTextContent(/^$/);
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Kanto" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
   unmount();
@@ -62,7 +62,7 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   fireEvent.change(screen.getByRole("combobox"), { target: { value: "Kanto" } });
   expect(screen.getByRole("button", { name: "Slot 3, Pikachu" })).toBeInTheDocument();
   const portrait = screen.getByRole("group", { name: "Team portrait" });
-  expect(portrait).toHaveTextContent("GyaradosPikachu");
+  expect(portrait).toHaveTextContent(/^$/);
   expect(portrait.querySelector("img")).toHaveAttribute("src", expect.stringMatching(/\/130\.png$/));
   expect(await within(screen.getByLabelText("Slot 1, Gyarados")).findByText("flying")).toBeVisible();
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -70,7 +70,7 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   expect(localStorage.getItem("pokemonTeams")).toBe("[]");
 });
 
-test("navigates the six device slots and mirrors edits in the display-only portrait", async () => {
+test("navigates the six device slots and mirrors edits in the portrait", async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     json: async () => [
@@ -106,13 +106,14 @@ test("navigates the six device slots and mirrors edits in the display-only portr
   expect(fetchMock).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "+ Add Pokémon" }));
   fireEvent.click(await screen.findByRole("button", { name: /Bulbasaur grass poison/i }));
-  expect(portrait.children[2]).toHaveTextContent("Bulbasaur");
+  expect(within(portrait).getByLabelText("Move Bulbasaur")).toBeVisible();
   expect(slots.getByLabelText("Slot 3, Bulbasaur")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Replace" }));
   fireEvent.click(screen.getByRole("button", { name: /Pikachu electric/i }));
-  expect(portrait).toHaveTextContent(/^Pikachu$/);
+  expect(within(portrait).getByLabelText("Move Pikachu")).toBeVisible();
   expect(slots.getByLabelText("Slot 3, Pikachu")).toHaveTextContent(/^Pikachuelectric$/);
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  expect(portrait).toBeEmptyDOMElement();
   expect(portrait).toHaveTextContent(/^$/);
   expect(slots.getByLabelText("Slot 3, empty")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
@@ -131,4 +132,36 @@ test("loading a legacy team restores types and clears repeated members without r
   expect(await within(screen.getByLabelText("Slot 1, Pikachu")).findByText("electric")).toBeVisible();
   expect(screen.getByLabelText("Slot 3, empty")).toBeInTheDocument();
   expect(localStorage.getItem("pokemonTeams")).toBe(raw);
+});
+
+test("drags within the portrait, nudges with keys and restores saved positions", () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
+  }));
+  const pikachu = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png" };
+  localStorage.setItem("pokemonTeams", JSON.stringify([
+    { name: "Original", team: [pikachu, null, null, null, null, null] }
+  ]));
+  const { unmount } = render(<App />);
+  const load = (value: string) => fireEvent.change(screen.getByLabelText("Load a saved team"), { target: { value } });
+  load("Original");
+  const sprite = screen.getByLabelText("Move Pikachu");
+  sprite.setPointerCapture = vi.fn();
+  Object.defineProperties(sprite.parentElement!, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
+  Object.defineProperties(sprite, { offsetWidth: { value: 100 }, offsetHeight: { value: 100 } });
+  fireEvent.pointerDown(sprite, { pointerId: 1, button: 0, clientX: 30, clientY: 200 });
+  fireEvent.pointerMove(sprite, { pointerId: 1, clientX: 280, clientY: 100 });
+  expect(sprite).toHaveStyle({ left: "50%", top: "28%" });
+  fireEvent.pointerMove(sprite, { pointerId: 1, clientX: 900, clientY: 0 });
+  expect(sprite).toHaveStyle({ left: "100%", top: "0%" });
+  fireEvent.lostPointerCapture(sprite, { pointerId: 1 });
+  fireEvent.keyDown(sprite, { key: "ArrowLeft" });
+  fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Moved" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
+  unmount();
+  render(<App />);
+  load("Moved");
+  expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "99%", top: "0%" });
+  load("Original");
+  expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "0%", top: "68%" });
 });

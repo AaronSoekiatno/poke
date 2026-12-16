@@ -107,11 +107,9 @@ h1,h2,.readout,.team-grid,.member,.modal { font-family: "Courier New",monospace;
 .ball::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: white; border: 2px solid; }
 .roster { container-type: inline-size; }
 .portrait {
-  display: grid;
-  grid-template-columns: repeat(7,minmax(0,1fr));
-  grid-template-rows: 100%;
-  height: max(155px,36cqi);
-  padding-inline: 1%;
+  position: relative;
+  isolation: isolate;
+  height: max(280px,58cqi);
   background: #a9e678 url("/field.svg") center / 100% 100%;
   border: 3px solid var(--ink);
   border-radius: 22px;
@@ -119,23 +117,32 @@ h1,h2,.readout,.team-grid,.member,.modal { font-family: "Courier New",monospace;
 }
 .portrait::before {
   content: "";
-  grid-area: 1 / 4;
-  background: url("/trainer.svg") center bottom / contain no-repeat;
-  height: 70%;
-  align-self: end;
-  position: relative;
+  position: absolute;
+  left: 42%;
+  width: 16%;
   bottom: 26%;
+  height: 58%;
+  background: url("/trainer.svg") center bottom / contain no-repeat;
   pointer-events: none;
 }
-.member { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.member:not(:empty)::before {
-  content: ""; position: absolute; bottom: 27%; width: 86%; height: 6%; border-radius: 50%;
+.member {
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  border-radius: 25%;
+}
+.member:focus, .member:active { z-index: 1; }
+.member:active { cursor: grabbing; }
+.member::before {
+  content: ""; position: absolute; bottom: 0; left: 7%; width: 86%; height: 10%; border-radius: 50%;
   background: #185b4c66;
 }
-.member img { position: absolute; bottom: 27%; width: 100%; height: 65%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 4px 2px #23473044); }
-.member span { position: relative; bottom: 8%; max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px,1.8cqi,17px); text-transform: uppercase; background: var(--ink); color: white; border-radius: 20px; padding: 2px 1cqi; }
-@container (max-width: 460px) {
-  .member span { padding-inline: 2px; font-size: clamp(9px,2.8cqi,11px); letter-spacing: -.5px; }
+.member img {
+  position: relative; width: 100%; height: 100%; object-fit: contain; object-position: bottom;
+  pointer-events: none; filter: drop-shadow(0 4px 2px #23473044);
 }
 .panel { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: end; }
 .roster,.panel [role=alert] { grid-column: 1/-1; }

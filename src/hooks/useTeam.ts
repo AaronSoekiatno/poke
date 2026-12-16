@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { loadTeams, storeTeams } from "../services/teamStorage";
-import type { Pokemon, SavedTeam, Team } from "../types";
+import type { Pokemon, Position, SavedTeam, Team } from "../types";
 
 export function useTeam() {
   const [team, setTeam] = useState<Team>(Array(6).fill(null));
@@ -14,6 +14,13 @@ export function useTeam() {
     setTeam(team.map((member, i) => i === slot ? pokemon : member));
     setSelectedName("");
     return true;
+  }
+
+  function move(slot: number, position: Position) {
+    setTeam(current => current.map((member, i) =>
+      i === slot && member ? { ...member, position } : member
+    ));
+    setSelectedName("");
   }
 
   function loadTeam(name: string) {
@@ -63,5 +70,5 @@ export function useTeam() {
     }
   }
 
-  return { team, teamIds, place, loadTeam, savedTeams, selectedName, storageError, saveTeam, deleteTeam };
+  return { team, teamIds, place, move, loadTeam, savedTeams, selectedName, storageError, saveTeam, deleteTeam };
 }
