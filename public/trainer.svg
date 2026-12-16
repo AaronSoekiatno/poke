@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 96">
+  <ellipse cx="28" cy="90" rx="26" ry="5" fill="#185b4c" opacity=".4"/>
+  <g fill="#202a3b" shape-rendering="crispEdges">
+    <!-- Cap, hair and face -->
+    <path d="M16 13V8h3V5h5V3h10v2h5v3h2v7h5v2h-2v2h-4v5h2v3h-5v-2h-2v4h-3v4h-9v-4h-3v-4h-2v2h-5v-3h2v-4h-2v-5h3z"/>
+    <!-- Jacket, sleeves and hands -->
+    <path d="M18 29h20v3h5v3h2v6h2v6h-2v6h2v6h-2v2h-5v-3h-1v-8h-2v-5h-1v9h2v6H18v-6h2v-9h-1v5h-2v8h-1v3h-5v-2H9v-6h2v-6H9v-6h2v-6h2v-3h5z"/>
+    <!-- Trousers and boots -->
+    <path d="M19 58h18v5h2v10h1v11h3v2h3v5H32v-3h-1V74h-2v-8h-2v8h-2v14h-1v3H10v-5h3v-2h3V73h1V63h2z"/>
+    <path fill="#374559" d="M18 13V9h3V6h6v2h-4v3h-2v2zm6 2h17v2H24zm-11 26v-5h2v-2h4v2h-3v5zm7-10h4v3h3v3h-3v-2h-4zm7 8h2v15h-2zm-8 21h5v2h-3v8h-2zm-2 22h6v2h-6zm16 0h6v2h-6z"/>
+  </g>
+</svg>

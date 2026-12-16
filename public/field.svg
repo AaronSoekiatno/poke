@@ -1,0 +1,41 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#62c7f8"/><stop offset="1" stop-color="#dbfbef"/>
+    </linearGradient>
+    <linearGradient id="grass" x2="0" y2="1">
+      <stop stop-color="#bce96d"/><stop offset="1" stop-color="#65cb78"/>
+    </linearGradient>
+    <g id="cloud">
+      <path fill="#fffdea" d="M0 12h5V9h7V5h5V2h4V0h10v3h4v5h7v3h8v3H0z"/>
+      <path fill="#dcf6f9" d="M0 14h18v-2h9v-2h6v2h11v2h10v2H0z"/>
+    </g>
+    <g id="pine">
+      <path fill="#246e66" d="M-2 0v-5h-8v-4h3v-4h3v-2h-4v-3h3v-5h3v-5h4v5h3v5h3v3H4v2h3v4h3v4H2v5z"/>
+      <path fill="#42a675" d="M-10-9h3v-4h3v-2h-4v-3h3v-5h3v-5h4v6H0v4h3v3H0v3h-3v4h-7z"/>
+    </g>
+    <pattern id="meadow" width="59" height="32" patternUnits="userSpaceOnUse">
+      <path fill="#409e6766" d="M3 7h2v2h2V6h2v3h2V8h2v2H4zM38 22h2v2h2v-3h2v4h-6z"/>
+      <path fill="#f2ff9b99" d="M19 17h6v1h-6zM29 13h3v1h-3zM48 4h7v1h-7z"/>
+    </pattern>
+    <g id="flowers">
+      <path fill="#368b57" d="M0 0h2v4H0zM7-4h2v6H7z"/>
+      <path fill="#fff9de" d="M-2-2h6v3h-6zM0-4h2v6H0z"/>
+      <path fill="#ffd550" d="M5-5h6v3H5zM7-7h2v6H7zM0-2h2v2H0z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h320v80H0z"/>
+  <use href="#cloud" x="18" y="11"/><use href="#cloud" transform="translate(107 6) scale(.6)"/>
+  <use href="#cloud" transform="translate(229 12) scale(1.4)"/>
+  <path fill="#81b8ce" d="M0 44h32v-6h14v-5h12v-5h11v6h10v6h13v6h23v-5h12v-6h8v-6h7v-6h7v-6h10v6h6v5h7v6h7v5h10v5h26v-5h10v-5h13v6h14v7h68v30H0z"/>
+  <path fill="#f4fffa" d="M127 35h8v-6h7v-6h7v-6h10v6h6v5h7v6h-10v-3h-6v-4h-5v6h-7v-3h-4v5z"/>
+  <path fill="#489e94" d="M0 32h16v6h18v7h18v5h26v5h45v-5h19v-4h20v5h24v4h38v-5h25v-5h22v-6h22v-6h27v47H0z"/>
+  <path fill="#4cb273" d="M0 48h32v7h24v5h28v4h40v-3h81v-4h42v-3h36v-6h37v32H0z"/>
+  <use href="#pine" x="30" y="70"/><use href="#pine" x="285" y="68"/>
+  <use href="#pine" transform="translate(10 76) scale(1.7)"/><use href="#pine" transform="translate(307 74) scale(1.6)"/>
+  <path fill="url(#grass)" d="M0 75h31v-4h48v-3h59v-2h74v3h68v4h40v107H0z"/>
+  <path fill="url(#meadow)" d="M0 76h320v104H0z"/>
+  <use href="#flowers" x="9" y="93"/><use href="#flowers" x="299" y="114"/>
+  <use href="#flowers" x="102" y="165"/><use href="#flowers" x="207" y="101"/>
+  <use href="#flowers" x="17" y="158"/><use href="#flowers" x="302" y="169"/>
+</svg>

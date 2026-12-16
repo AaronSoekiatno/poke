@@ -1,34 +1,34 @@
-const directions = [
-  { step: -10, label: "Back 10", icon: "▲" },
-  { step: -1, label: "Previous Pokémon", icon: "◀" },
-  { step: 1, label: "Next Pokémon", icon: "▶" },
-  { step: 10, label: "Forward 10", icon: "▼" },
-];
-
 interface ControlsProps {
-  browsing: boolean;
-  onTeam: boolean;
-  full: boolean;
-  onStep: (step: number) => void;
-  onAdd: () => void;
-  onBrowse: () => void;
+  activeSlot: number;
+  occupied: boolean;
+  onSlot: (index: number) => void;
+  onChoose: () => void;
+  onRemove: () => void;
 }
 
-export function PokedexControls({ browsing, onTeam, full, onStep, onAdd, onBrowse }: ControlsProps) {
+export function PokedexControls({ activeSlot, occupied, onSlot, onChoose, onRemove }: ControlsProps) {
+  const column = activeSlot % 3;
+  const directions = [
+    { step: -3, label: "Slot above", icon: "▲", disabled: activeSlot < 3 },
+    { step: -1, label: "Previous slot", icon: "◀", disabled: column === 0 },
+    { step: 1, label: "Next slot", icon: "▶", disabled: column === 2 },
+    { step: 3, label: "Slot below", icon: "▼", disabled: activeSlot >= 3 },
+  ];
+
   return (
     <div className="controls">
       <div className="dpad">
-        {directions.map(({ step, label, icon }) => (
-          <button key={step} disabled={browsing} aria-label={label} onClick={() => onStep(step)}>
+        {directions.map(({ step, label, icon, disabled }) => (
+          <button key={step} aria-label={label} disabled={disabled} onClick={() => onSlot(activeSlot + step)}>
             {icon}
           </button>
         ))}
       </div>
       <div className="actions">
-        <button className="add" disabled={onTeam || full || browsing} onClick={onAdd}>
-          {onTeam ? "Already on team" : full ? "Team full" : "+ Add to team"}
+        <button className="add" onClick={onChoose}>
+          {occupied ? "Replace" : "+ Add Pokémon"}
         </button>
-        <button className="browse" disabled={browsing} onClick={onBrowse}>Browse Pokémon</button>
+        <button disabled={!occupied} onClick={onRemove}>Remove</button>
       </div>
     </div>
   );

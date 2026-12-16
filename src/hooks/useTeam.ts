@@ -7,11 +7,10 @@ export function useTeam() {
   const [savedTeams, setSavedTeams] = useState<SavedTeam[]>(loadTeams);
   const [selectedName, setSelectedName] = useState("");
   const [storageError, setStorageError] = useState("");
-  const emptySlot = team.indexOf(null);
   const teamIds = new Set(team.flatMap(member => member ? [member.id] : []));
 
-  function place(pokemon: Pokemon, slot: number) {
-    if (slot < 0 || slot >= team.length || teamIds.has(pokemon.id)) return false;
+  function place(pokemon: Pokemon | null, slot: number) {
+    if (slot < 0 || slot >= team.length || (pokemon && teamIds.has(pokemon.id))) return false;
     setTeam(team.map((member, i) => i === slot ? pokemon : member));
     setSelectedName("");
     return true;
@@ -29,7 +28,6 @@ export function useTeam() {
     });
     setTeam(members);
     setSelectedName(name);
-    return members.find(member => member !== null);
   }
 
   function persist(teams: SavedTeam[]) {
@@ -65,5 +63,5 @@ export function useTeam() {
     }
   }
 
-  return { team, teamIds, emptySlot, place, loadTeam, savedTeams, selectedName, storageError, saveTeam, deleteTeam };
+  return { team, teamIds, place, loadTeam, savedTeams, selectedName, storageError, saveTeam, deleteTeam };
 }

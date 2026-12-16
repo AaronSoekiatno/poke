@@ -8,72 +8,59 @@ import { usePokemon } from "./hooks/usePokemon";
 import { useTeam } from "./hooks/useTeam";
 import type { Pokemon } from "./types";
 
-type PickerTarget = "browse" | number;
-
 export default function App() {
-  const [picker, setPicker] = useState<PickerTarget | null>(null);
-  const dex = usePokemon(picker !== null);
+  const [activeSlot, setActiveSlot] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const lineup = useTeam();
+  const dex = usePokemon(pickerOpen || lineup.teamIds.size > 0);
 
-  function openPicker(target: PickerTarget) {
+  function openPicker(index: number) {
+    setActiveSlot(index);
     dex.clearError();
-    setPicker(target);
+    setPickerOpen(true);
   }
 
   function pick(pokemon: Pokemon) {
-    if (typeof picker === "number" && !lineup.place(pokemon, picker)) return;
-    dex.select(pokemon);
-    setPicker(null);
-  }
-
-  function load(name: string) {
-    const first = lineup.loadTeam(name);
-    if (first) dex.select(first);
+    if (lineup.place(pokemon, activeSlot)) setPickerOpen(false);
   }
 
   return (
     <main className="dex">
-      <section className="reader">
-        <header>
-          <div className="lens" aria-hidden="true" />
-          <div className="lights" aria-hidden="true"><i /><i /><i /></div>
-          <h1>Pokédex</h1>
-        </header>
-        <div className="reader-body">
-          <PokedexScreen current={dex.current} types={dex.types} />
-          <PokedexControls
-            browsing={dex.browsing}
-            onTeam={lineup.teamIds.has(dex.current.id)}
-            full={lineup.emptySlot < 0}
-            onStep={dex.browse}
-            onAdd={() => lineup.place(dex.current, lineup.emptySlot)}
-            onBrowse={() => openPicker("browse")}
-          />
-          {dex.failed && picker === null && <p role="alert">Couldn’t load Pokémon. Try the controls again.</p>}
-        </div>
-      </section>
-      <div className="hinge" aria-hidden="true"><i /><i /></div>
       <section className="panel">
-        <TeamPanel team={lineup.team} browsing={dex.browsing} onSlot={openPicker} />
+        <TeamPanel team={lineup.team} />
         <SavedTeams
           savedTeams={lineup.savedTeams}
           selectedName={lineup.selectedName}
           storageError={lineup.storageError}
           onSave={lineup.saveTeam}
-          onLoad={load}
+          onLoad={lineup.loadTeam}
           onDelete={lineup.deleteTeam}
         />
       </section>
-      {picker !== null && (
+      <section className="reader">
+        <header>
+          <div className="lens" aria-hidden="true" />
+          <div className="lights" aria-hidden="true"><i /><i /><i /></div>
+          <h2>Pokédex</h2>
+        </header>
+        <div className="reader-body">
+          <PokedexScreen team={lineup.team} catalog={dex.list} activeSlot={activeSlot} onSlot={openPicker} />
+          <PokedexControls
+            activeSlot={activeSlot}
+            occupied={!!lineup.team[activeSlot]}
+            onSlot={setActiveSlot}
+            onChoose={() => openPicker(activeSlot)}
+            onRemove={() => lineup.place(null, activeSlot)}
+          />
+        </div>
+      </section>
+      {pickerOpen && (
         <PokemonPickerModal
           list={dex.list}
           failed={dex.failed}
           onRetry={dex.clearError}
-          blockedIds={picker === "browse" ? undefined : lineup.teamIds}
-          onClose={() => {
-            dex.clearError();
-            setPicker(null);
-          }}
+          blockedIds={lineup.teamIds}
+          onClose={() => setPickerOpen(false)}
           onPick={pick}
         />
       )}

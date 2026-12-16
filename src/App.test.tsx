@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import App from "./App";
 
 const saved = { name: "Kanto", team: Array(6).fill(null) };
@@ -48,26 +48,29 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   fireEvent.keyDown(type, { key: "Home" });
   fireEvent.keyDown(type, { key: "Enter" });
   fireEvent.click(screen.getByRole("button", { name: /Pikachu electric/i }));
-  expect(screen.getByRole("button", { name: "Already on team" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Slot 3, Pikachu" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Slot 1, empty" }));
   expect(screen.getByRole("button", { name: /Pikachu electric/i })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: /Gyarados water flying/i }));
-  expect(screen.getByText("water")).toBeInTheDocument();
-  expect(screen.getByText("flying")).toBeInTheDocument();
+  expect(screen.getByLabelText("Slot 1, Gyarados")).toHaveTextContent("Gyaradoswaterflying");
+  expect(screen.getByLabelText("Slot 3, Pikachu")).toHaveTextContent("Pikachuelectric");
+  expect(screen.getByRole("group", { name: "Team portrait" })).toHaveTextContent("GyaradosPikachu");
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Kanto" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
   unmount();
   render(<App />);
   fireEvent.change(screen.getByRole("combobox"), { target: { value: "Kanto" } });
   expect(screen.getByRole("button", { name: "Slot 3, Pikachu" })).toBeInTheDocument();
-  expect(screen.getByAltText("Gyarados").getAttribute("src")).toMatch(/\/130\.png$/);
-  expect(await screen.findByText("flying")).toBeInTheDocument();
+  const portrait = screen.getByRole("group", { name: "Team portrait" });
+  expect(portrait).toHaveTextContent("GyaradosPikachu");
+  expect(portrait.querySelector("img")).toHaveAttribute("src", expect.stringMatching(/\/130\.png$/));
+  expect(await within(screen.getByLabelText("Slot 1, Gyarados")).findByText("flying")).toBeVisible();
   vi.spyOn(window, "confirm").mockReturnValue(true);
   fireEvent.click(screen.getByRole("button", { name: "Delete Kanto" }));
   expect(localStorage.getItem("pokemonTeams")).toBe("[]");
 });
 
-test("shares the catalog between navigation and the picker, including wraparound", async () => {
+test("navigates the six device slots and mirrors edits in the display-only portrait", async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     json: async () => [
@@ -77,22 +80,55 @@ test("shares the catalog between navigation and the picker, including wraparound
   });
   vi.stubGlobal("fetch", fetchMock);
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Next Pokémon" }));
-  expect(await screen.findByAltText("Bulbasaur")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Browse Pokémon" }));
+  const portrait = screen.getByRole("group", { name: "Team portrait" });
+  const slots = within(screen.getByRole("group", { name: "Team slots" }));
+  expect(slots.getAllByRole("button")).toHaveLength(6);
+  expect(within(portrait).queryByRole("button")).toBeNull();
+  expect(portrait).toHaveTextContent(/^$/);
+  const above = screen.getByLabelText("Slot above");
+  const below = screen.getByLabelText("Slot below");
+  const left = screen.getByLabelText("Previous slot");
+  const right = screen.getByLabelText("Next slot");
+  expect(above).toBeDisabled();
+  expect(left).toBeDisabled();
+  fireEvent.click(below);
+  expect(below).toBeDisabled();
+  expect(left).toBeDisabled();
+  fireEvent.click(below);
+  expect(slots.getByLabelText("Slot 4, empty")).toHaveAttribute("aria-current", "true");
+  fireEvent.click(right);
+  fireEvent.click(right);
+  expect(right).toBeDisabled();
+  expect(below).toBeDisabled();
+  fireEvent.click(above);
+  expect(right).toBeDisabled();
+  expect(above).toBeDisabled();
+  expect(fetchMock).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "+ Add Pokémon" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Bulbasaur grass poison/i }));
+  expect(portrait.children[2]).toHaveTextContent("Bulbasaur");
+  expect(slots.getByLabelText("Slot 3, Bulbasaur")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Replace" }));
   fireEvent.click(screen.getByRole("button", { name: /Pikachu electric/i }));
-  expect(screen.getByAltText("Pikachu")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Slot 1, empty" })).toBeInTheDocument();
+  expect(portrait).toHaveTextContent(/^Pikachu$/);
+  expect(slots.getByLabelText("Slot 3, Pikachu")).toHaveTextContent(/^Pikachuelectric$/);
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  expect(portrait).toHaveTextContent(/^$/);
+  expect(slots.getByLabelText("Slot 3, empty")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
-test("loading a legacy team clears repeated members without rewriting the save", () => {
+test("loading a legacy team restores types and clears repeated members without rewriting the save", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
+  }));
   const pikachu = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png" };
   const raw = JSON.stringify([{ name: "Legacy", team: [pikachu, null, pikachu, null, null, null] }]);
   localStorage.setItem("pokemonTeams", raw);
   render(<App />);
   fireEvent.change(screen.getByLabelText("Load a saved team"), { target: { value: "Legacy" } });
-  expect(screen.getByLabelText("Slot 1, Pikachu")).toBeInTheDocument();
+  expect(await within(screen.getByLabelText("Slot 1, Pikachu")).findByText("electric")).toBeVisible();
   expect(screen.getByLabelText("Slot 3, empty")).toBeInTheDocument();
   expect(localStorage.getItem("pokemonTeams")).toBe(raw);
 });
