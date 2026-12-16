@@ -1,0 +1,131 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { useTeam } from "../hooks/useTeam";
+
+export type TeamMenuProps = ReturnType<typeof useTeam>["menu"];
+
+const icons = {
+  rename: "M4 16 16 4l4 4L8 20H4zM13 7l4 4",
+  save: "M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-8h10v8",
+  add: "M12 4v16M4 12h16",
+  delete: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
+  check: "M4 12l5 5L20 6",
+  cancel: "M5 5l14 14M5 19 19 5",
+};
+
+function Icon({ name }: { name: keyof typeof icons }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={icons[name]} />
+    </svg>
+  );
+}
+
+export function TeamMenu({ selectedName, savedTeams, dirty, isSaved, nameError,
+  newTeam, renameTeam, saveTeam, loadTeam, deleteTeam }: TeamMenuProps) {
+  const [teamName, setTeamName] = useState("");
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<"rename" | "save" | null>(null);
+  const [error, setError] = useState("");
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const restoreFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (editing) {
+      input.current?.focus();
+      input.current?.select();
+    } else if (restoreFocus.current) {
+      trigger.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [editing, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: Event) {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [open]);
+
+  function close() {
+    restoreFocus.current = true;
+    setEditing(null);
+    setOpen(false);
+  }
+
+  function edit(mode: "rename" | "save") {
+    setOpen(false);
+    setError("");
+    setTeamName(selectedName);
+    setEditing(mode);
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const message = nameError(teamName);
+    if (message) {
+      setError(message);
+      input.current?.focus();
+      return;
+    }
+    if (editing === "save" ? saveTeam(teamName) : renameTeam(teamName)) close();
+  }
+
+  if (editing) return (
+    <form className="team-editor" onSubmit={submit} onKeyDown={event => {
+      if (event.key === "Escape") close();
+    }}>
+      <input ref={input} aria-label="Team name" placeholder="Team name" value={teamName}
+        aria-invalid={!!error} onChange={event => { setTeamName(event.target.value); setError(""); }} />
+      <button aria-label={editing === "save" ? "Save Team" : "Confirm rename"}><Icon name="check" /></button>
+      <button type="button" aria-label="Cancel" onClick={close}><Icon name="cancel" /></button>
+      {error && <span role="alert">{error}</span>}
+    </form>
+  );
+
+  return (
+    <div className="save-menu" ref={menu} onKeyDown={event => {
+      if (open && event.key === "Escape") close();
+    }}>
+      <h1>
+        <button ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}
+          aria-description={dirty ? "Unsaved changes" : undefined}>
+          <span>{selectedName || "Untitled Team"}</span>
+          {dirty && <i title="Unsaved changes" aria-hidden="true" />}
+        </button>
+      </h1>
+      {open && (
+        <div className="team-options">
+          <button onClick={() => edit("rename")}><Icon name="rename" />Rename Team</button>
+          <button onClick={() => {
+            if (!selectedName) edit("save");
+            else if (saveTeam()) close();
+          }}><Icon name="save" />Save Team</button>
+          <button onClick={() => { newTeam(); close(); }}><Icon name="add" />New Team</button>
+          <h2>Saved teams</h2>
+          <div className="saved-list">
+            {!savedTeams.length && <p>No saved teams yet</p>}
+            {savedTeams.map(({ name }) => (
+              <button key={name} aria-current={name === selectedName}
+                onClick={() => { loadTeam(name); close(); }}>
+                {name === selectedName && <Icon name="check" />}
+                {name}
+              </button>
+            ))}
+          </div>
+          <button className="delete-team" disabled={!isSaved} onClick={() => { deleteTeam(); close(); }}>
+            <Icon name="delete" />Delete Team
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

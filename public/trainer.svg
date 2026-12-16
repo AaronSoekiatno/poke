@@ -1,5 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 96">
-  <ellipse cx="28" cy="90" rx="26" ry="5" fill="#185b4c" opacity=".4"/>
   <g fill="#202a3b" shape-rendering="crispEdges">
     <!-- Cap, hair and face -->
     <path d="M16 13V8h3V5h5V3h10v2h5v3h2v7h5v2h-2v2h-4v5h2v3h-5v-2h-2v4h-3v4h-9v-4h-3v-4h-2v2h-5v-3h2v-4h-2v-5h3z"/>

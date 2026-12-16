@@ -1,10 +1,12 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { DexEntry, Position, Team } from "../types";
+import { TeamMenu, type TeamMenuProps } from "./TeamMenu";
 
 interface Props {
   team: Team;
   catalog: DexEntry[] | null;
   onMove: (slot: number, position: Position) => void;
+  menu: TeamMenuProps;
 }
 
 function clamp(value: number) {
@@ -18,29 +20,87 @@ function portraitPosition(slot: number, saved?: Position) {
   return { x: (slot < 3 ? slot : slot + 1) * 100 / 6, y: 68 };
 }
 
+interface FieldSize { width: number; height: number }
+
+function avoidTrainer(position: Position, percent: number, field: FieldSize): Position {
+  const { width, height } = field;
+  const size = Math.max(28, width * percent / 100);
+  const dx = width - size;
+  const dy = height - size;
+  if (dx <= 0 || dy <= 0) return position;
+
+  // trainer.svg is 56 x 96, centered at 74% of the field height (feet).
+  // Its visible pixels span x=9..47 and y=3..91. Leave a small gap.
+  const unit = width * 0.14 / 56;
+  const left = width / 2 - 19 * unit - size - 3;
+  const right = width / 2 + 19 * unit + 3;
+  const above = height * 0.74 - 93 * unit - size - 3;
+  const below = height * 0.74 - 5 * unit + 3;
+  const x = position.x * dx / 100;
+  const y = position.y * dy / 100;
+  if (x <= left || x >= right || y <= above || y >= below) return position;
+
+  // Compare distances in pixels and skip sides without room for the sprite.
+  const choices = [
+    { x: left, y }, { x: right, y }, { x, y: above }, { x, y: below },
+  ];
+  let nearest = position;
+  let distance = Infinity;
+  for (const point of choices) {
+    if (point.x < 0 || point.x > dx || point.y < 0 || point.y > dy) continue;
+    const gap = Math.hypot(point.x - x, point.y - y);
+    if (gap < distance) {
+      nearest = { x: point.x * 100 / dx, y: point.y * 100 / dy };
+      distance = gap;
+    }
+  }
+  return nearest;
+}
+
 const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 };
 
-export function TeamPanel({ team, catalog, onMove }: Props) {
+export function TeamPanel({ team, catalog, onMove, menu }: Props) {
+  const [shadows, setShadows] = useState(true);
+  const portrait = useRef<HTMLDivElement>(null);
+  const [fieldSize, setFieldSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const field = portrait.current!;
+    setFieldSize({ width: field.clientWidth, height: field.clientHeight });
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setFieldSize({ width, height });
+    });
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, []);
   const drag = useRef<{ id: number; start: Position; origin: Position } | null>(null);
 
   return (
     <div className="roster">
       <div className="team-heading">
-        <h1>My Team</h1>
-        <div className="progress" aria-hidden="true">
-          {team.map((member, i) => <i key={i} className={member ? "ball filled" : "ball"} />)}
+        <TeamMenu {...menu} />
+        <div className="team-status">
+          <div className="progress">
+            {team.map((member, i) => <i key={i} aria-hidden="true" className={member ? "ball filled" : "ball"} />)}
+            <span>{team.filter(Boolean).length} / {team.length}</span>
+          </div>
+          <button className="shadow-toggle" role="switch" aria-checked={shadows}
+            onClick={() => setShadows(value => !value)}>
+            Shadows
+          </button>
         </div>
-        <span>{team.filter(Boolean).length} / {team.length}</span>
       </div>
-      <div className="portrait" role="group" aria-label="Team portrait">
+      <div ref={portrait} className="portrait" data-shadows={shadows} role="group" aria-label="Team portrait">
         {team.map((pokemon, idx) => {
           if (!pokemon) return null;
           // One metre occupies 13% of the field. Keep extreme sizes playable.
           const heightDm = catalog?.find(entry => entry.id === pokemon.id)?.heightDm ?? 10;
           const width = Math.min(34, Math.max(5, heightDm * 13 / 10));
-          const { x, y } = portraitPosition(idx, pokemon.position);
+          const { x, y } = avoidTrainer(portraitPosition(idx, pokemon.position), width, fieldSize);
+          const move = (next: Position) => onMove(idx, avoidTrainer(next, width, fieldSize));
           // Subtract the same fraction of the sprite so 100% lands flush with the edge.
           return (
             <button key={pokemon.id} className="member"
@@ -63,7 +123,7 @@ export function TeamPanel({ team, catalog, onMove }: Props) {
                 if (!active || active.id !== event.pointerId) return;
                 const sprite = event.currentTarget;
                 const field = sprite.parentElement!;
-                onMove(idx, {
+                move({
                   x: clamp(active.origin.x + 100 * (event.clientX - active.start.x) / (field.clientWidth - sprite.offsetWidth)),
                   y: clamp(active.origin.y + 100 * (event.clientY - active.start.y) / (field.clientHeight - sprite.offsetHeight)),
                 });
@@ -76,7 +136,7 @@ export function TeamPanel({ team, catalog, onMove }: Props) {
                 if (!delta) return;
                 event.preventDefault();
                 const step = event.shiftKey ? 5 : 1;
-                onMove(idx, { x: clamp(x + delta[0] * step), y: clamp(y + delta[1] * step) });
+                move({ x: clamp(x + delta[0] * step), y: clamp(y + delta[1] * step) });
               }}>
               <img src={pokemon.imageUrl} alt="" draggable={false} />
             </button>

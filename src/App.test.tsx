@@ -5,17 +5,100 @@ import App from "./App";
 
 const saved = { name: "Kanto", team: Array(6).fill(null) };
 
+function openTeamMenu() {
+  fireEvent.click(within(screen.getByRole("heading", { level: 1 })).getByRole("button"));
+}
+
+function chooseTeamAction(name: string) {
+  openTeamMenu();
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+function load(value: string) {
+  openTeamMenu();
+  fireEvent.click(screen.getByRole("button", { name: value, current: false }));
+}
+
 beforeEach(() => {
   localStorage.clear();
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 
+test("toggles portrait shadows and dismisses the save dropdown without saving", () => {
+  render(<App />);
+  const toggle = screen.getByRole("switch", { name: "Shadows" });
+  const portrait = screen.getByRole("group", { name: "Team portrait" });
+  expect(toggle).toBeChecked();
+  fireEvent.click(toggle);
+  expect(toggle).not.toBeChecked();
+  expect(portrait).toHaveAttribute("data-shadows", "false");
+  fireEvent.click(toggle);
+  expect(portrait).toHaveAttribute("data-shadows", "true");
+
+  const trigger = screen.getByRole("button", { name: "Untitled Team", expanded: false });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByText("Rename Team"));
+  const input = screen.getByLabelText("Team name");
+  expect(input).toHaveFocus();
+  fireEvent.change(input, { target: { value: "Draft" } });
+  fireEvent.keyDown(input, { key: "Escape" });
+  const restored = screen.getByRole("button", { name: "Untitled Team" });
+  expect(restored).toHaveFocus();
+  expect(screen.queryByLabelText("Team name")).toBeNull();
+  fireEvent.click(restored);
+  expect(screen.queryByText("Draft")).toBeNull();
+  fireEvent.pointerDown(portrait);
+  expect(restored).toHaveAttribute("aria-expanded", "false");
+  expect(localStorage.getItem("pokemonTeams")).toBeNull();
+});
+
+test("renames a saved team without committing roster edits and guards unsaved changes", () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
+  }));
+  const pikachu = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png", position: { x: 15, y: 25 } };
+  const original = { name: "Blue", team: [pikachu, null, null, null, null, null] };
+  localStorage.setItem("pokemonTeams", JSON.stringify([saved, original]));
+  const stored = () => JSON.parse(localStorage.getItem("pokemonTeams")!);
+  render(<App />);
+  load("Blue");
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  chooseTeamAction("Rename Team");
+  const input = screen.getByLabelText("Team name") as HTMLInputElement;
+  expect(input.value.slice(input.selectionStart!, input.selectionEnd!)).toBe("Blue");
+  const rename = (value: string) => {
+    fireEvent.change(input, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm rename" }));
+  };
+  rename("   ");
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter a team name");
+  rename(" kAnTo ");
+  expect(screen.getByRole("alert")).toHaveTextContent("already taken");
+  expect(stored()).toEqual([saved, original]);
+  rename(" Red ");
+  expect(stored()).toEqual([saved, { ...original, name: "Red" }]);
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  chooseTeamAction("New Team");
+  load("Kanto");
+  chooseTeamAction("Delete Team");
+  expect(confirm).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Red");
+  expect(stored()).toHaveLength(2);
+  chooseTeamAction("Save Team");
+  expect(stored()).toEqual([saved, { ...saved, name: "Red" }]);
+  chooseTeamAction("New Team");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Untitled Team");
+  expect(confirm).toHaveBeenCalledTimes(3);
+  confirm.mockRestore();
+});
+
 test("restores saved teams under Strict Mode and ignores malformed entries", () => {
   const raw = JSON.stringify([null, saved]);
   localStorage.setItem("pokemonTeams", raw);
   render(<React.StrictMode><App /></React.StrictMode>);
-  expect(screen.getByRole("option", { name: "Kanto" })).toBeInTheDocument();
+  openTeamMenu();
+  expect(screen.getByRole("button", { name: "Kanto" })).toBeInTheDocument();
   expect(localStorage.getItem("pokemonTeams")).toBe(raw);
 });
 
@@ -55,18 +138,20 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   expect(screen.getByLabelText("Slot 1, Gyarados")).toHaveTextContent("Gyaradoswaterflying");
   expect(screen.getByLabelText("Slot 3, Pikachu")).toHaveTextContent("Pikachuelectric");
   expect(screen.getByRole("group", { name: "Team portrait" })).toHaveTextContent(/^$/);
+  chooseTeamAction("Save Team");
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Kanto" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
+  expect(screen.getByRole("button", { name: "Kanto", expanded: false })).toHaveFocus();
   unmount();
   render(<App />);
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "Kanto" } });
+  load("Kanto");
   expect(screen.getByRole("button", { name: "Slot 3, Pikachu" })).toBeInTheDocument();
   const portrait = screen.getByRole("group", { name: "Team portrait" });
   expect(portrait).toHaveTextContent(/^$/);
   expect(portrait.querySelector("img")).toHaveAttribute("src", expect.stringMatching(/\/130\.png$/));
   expect(await within(screen.getByLabelText("Slot 1, Gyarados")).findByText("flying")).toBeVisible();
   vi.spyOn(window, "confirm").mockReturnValue(true);
-  fireEvent.click(screen.getByRole("button", { name: "Delete Kanto" }));
+  chooseTeamAction("Delete Team");
   expect(localStorage.getItem("pokemonTeams")).toBe("[]");
 });
 
@@ -128,7 +213,7 @@ test("loading a legacy team restores types and clears repeated members without r
   const raw = JSON.stringify([{ name: "Legacy", team: [pikachu, null, pikachu, null, null, null] }]);
   localStorage.setItem("pokemonTeams", raw);
   render(<App />);
-  fireEvent.change(screen.getByLabelText("Load a saved team"), { target: { value: "Legacy" } });
+  load("Legacy");
   expect(await within(screen.getByLabelText("Slot 1, Pikachu")).findByText("electric")).toBeVisible();
   expect(screen.getByLabelText("Slot 3, empty")).toBeInTheDocument();
   expect(localStorage.getItem("pokemonTeams")).toBe(raw);
@@ -143,7 +228,6 @@ test("drags within the portrait, nudges with keys and restores saved positions",
     { name: "Original", team: [pikachu, null, null, null, null, null] }
   ]));
   const { unmount } = render(<App />);
-  const load = (value: string) => fireEvent.change(screen.getByLabelText("Load a saved team"), { target: { value } });
   load("Original");
   const sprite = screen.getByLabelText("Move Pikachu");
   sprite.setPointerCapture = vi.fn();
@@ -156,14 +240,12 @@ test("drags within the portrait, nudges with keys and restores saved positions",
   expect(sprite).toHaveStyle({ left: "100%", top: "0%" });
   fireEvent.lostPointerCapture(sprite, { pointerId: 1 });
   fireEvent.keyDown(sprite, { key: "ArrowLeft" });
-  fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Moved" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
+  chooseTeamAction("Save Team");
+  expect(JSON.parse(localStorage.getItem("pokemonTeams")!)).toHaveLength(1);
   unmount();
   render(<App />);
-  load("Moved");
-  expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "99%", top: "0%" });
   load("Original");
-  expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "0%", top: "68%" });
+  expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "99%", top: "0%" });
 });
 
 test("sizes saved teammates using catalog heights, including legacy saves", async () => {
@@ -178,9 +260,44 @@ test("sizes saved teammates using catalog heights, including legacy saves", asyn
     { name: "Scale", team: [...members, null, null, null] }
   ]));
   render(<App />);
-  fireEvent.change(screen.getByLabelText("Load a saved team"), { target: { value: "Scale" } });
+  load("Scale");
   await screen.findByText("electric");
   expect(screen.getByLabelText("Move pikachu")).toHaveStyle({ width: "5.2%" });
   expect(screen.getByLabelText("Move snorlax")).toHaveStyle({ width: "27.3%" });
   expect(screen.getByLabelText("Move wailord")).toHaveStyle({ width: "34%" });
+});
+
+test("keeps loaded, dragged and keyboard-moved teammates clear of the trainer", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", heightDm: 4, generation: 1, types: ["electric"] }]
+  }));
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(private notify: (entries: { contentRect: { width: number; height: number } }[]) => void) {}
+    observe() { this.notify([{ contentRect: { width: 600, height: 350 } }]); }
+    disconnect() {}
+  });
+  const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png", position: { x: 49, y: 50 } };
+  const raw = JSON.stringify([{ name: "Overlap", team: [member, null, null, null, null, null] }]);
+  localStorage.setItem("pokemonTeams", raw);
+  try {
+    render(<App />);
+    load("Overlap");
+    await screen.findByText("electric");
+    const sprite = screen.getByLabelText("Move Pikachu");
+    const left = () => parseFloat(sprite.style.left) / 100 * (600 - 31.2);
+    expect(left() + 31.2).toBeCloseTo(268.5);
+    fireEvent.keyDown(sprite, { key: "ArrowRight" });
+    expect(left() + 31.2).toBeCloseTo(268.5);
+    sprite.setPointerCapture = vi.fn();
+    Object.defineProperties(sprite.parentElement!, { clientWidth: { value: 600 }, clientHeight: { value: 350 } });
+    Object.defineProperties(sprite, { offsetWidth: { value: 31 }, offsetHeight: { value: 31 } });
+    fireEvent.pointerDown(sprite, { pointerId: 1, button: 0, clientX: 250, clientY: 175 });
+    fireEvent.pointerMove(sprite, { pointerId: 1, clientX: 280, clientY: 175 });
+    expect(left() + 31.2).toBeCloseTo(268.5);
+    fireEvent.pointerMove(sprite, { pointerId: 1, clientX: 315, clientY: 175 });
+    expect(left()).toBeCloseTo(331.5);
+    expect(localStorage.getItem("pokemonTeams")).toBe(raw);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

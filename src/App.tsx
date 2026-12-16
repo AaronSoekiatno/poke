@@ -2,7 +2,6 @@ import { useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
 import { PokemonPickerModal } from "./components/PokemonPickerModal";
-import { SavedTeams } from "./components/SavedTeams";
 import { TeamPanel } from "./components/TeamPanel";
 import { usePokemon } from "./hooks/usePokemon";
 import { useTeam } from "./hooks/useTeam";
@@ -27,15 +26,8 @@ export default function App() {
   return (
     <main className="dex">
       <section className="panel">
-        <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} />
-        <SavedTeams
-          savedTeams={lineup.savedTeams}
-          selectedName={lineup.selectedName}
-          storageError={lineup.storageError}
-          onSave={lineup.saveTeam}
-          onLoad={lineup.loadTeam}
-          onDelete={lineup.deleteTeam}
-        />
+        <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu} />
+        {lineup.storageError && <p role="alert">{lineup.storageError}</p>}
       </section>
       <section className="reader">
         <header>
