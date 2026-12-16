@@ -118,23 +118,24 @@ h1,h2,.readout,.team-grid,.member,.modal { font-family: "Courier New",monospace;
 .portrait::before {
   content: "";
   position: absolute;
-  left: 42%;
-  width: 16%;
+  left: 43%;
+  width: 14%;
   bottom: 26%;
-  height: 58%;
+  height: 51%;
   background: url("/trainer.svg") center bottom / contain no-repeat;
   pointer-events: none;
 }
 .member {
   position: absolute;
-  width: 14%;
+  min-width: 28px;
+  z-index: var(--layer);
   aspect-ratio: 1;
   touch-action: none;
   user-select: none;
   cursor: grab;
   border-radius: 25%;
 }
-.member:focus, .member:active { z-index: 1; }
+.member:focus, .member:active { z-index: 100; }
 .member:active { cursor: grabbing; }
 .member::before {
   content: ""; position: absolute; bottom: 0; left: 7%; width: 86%; height: 10%; border-radius: 50%;

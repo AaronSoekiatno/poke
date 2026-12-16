@@ -27,7 +27,7 @@ export default function App() {
   return (
     <main className="dex">
       <section className="panel">
-        <TeamPanel team={lineup.team} onMove={lineup.move} />
+        <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} />
         <SavedTeams
           savedTeams={lineup.savedTeams}
           selectedName={lineup.selectedName}

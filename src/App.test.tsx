@@ -165,3 +165,22 @@ test("drags within the portrait, nudges with keys and restores saved positions",
   load("Original");
   expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "0%", top: "68%" });
 });
+
+test("sizes saved teammates using catalog heights, including legacy saves", async () => {
+  const entries = [
+    { id: 25, name: "pikachu", heightDm: 4, generation: 1, types: ["electric"] },
+    { id: 143, name: "snorlax", heightDm: 21, generation: 1, types: ["normal"] },
+    { id: 321, name: "wailord", heightDm: 145, generation: 3, types: ["water"] }
+  ];
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => entries }));
+  const members = entries.map(({ id, name }) => ({ id, name, imageUrl: "/" + id + ".png" }));
+  localStorage.setItem("pokemonTeams", JSON.stringify([
+    { name: "Scale", team: [...members, null, null, null] }
+  ]));
+  render(<App />);
+  fireEvent.change(screen.getByLabelText("Load a saved team"), { target: { value: "Scale" } });
+  await screen.findByText("electric");
+  expect(screen.getByLabelText("Move pikachu")).toHaveStyle({ width: "5.2%" });
+  expect(screen.getByLabelText("Move snorlax")).toHaveStyle({ width: "27.3%" });
+  expect(screen.getByLabelText("Move wailord")).toHaveStyle({ width: "34%" });
+});

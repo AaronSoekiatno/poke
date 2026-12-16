@@ -1,8 +1,9 @@
 import { useRef } from "react";
-import type { Position, Team } from "../types";
+import type { DexEntry, Position, Team } from "../types";
 
 interface Props {
   team: Team;
+  catalog: DexEntry[] | null;
   onMove: (slot: number, position: Position) => void;
 }
 
@@ -21,7 +22,7 @@ const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 };
 
-export function TeamPanel({ team, onMove }: Props) {
+export function TeamPanel({ team, catalog, onMove }: Props) {
   const drag = useRef<{ id: number; start: Position; origin: Position } | null>(null);
 
   return (
@@ -36,12 +37,19 @@ export function TeamPanel({ team, onMove }: Props) {
       <div className="portrait" role="group" aria-label="Team portrait">
         {team.map((pokemon, idx) => {
           if (!pokemon) return null;
+          // One metre occupies 13% of the field. Keep extreme sizes playable.
+          const heightDm = catalog?.find(entry => entry.id === pokemon.id)?.heightDm ?? 10;
+          const width = Math.min(34, Math.max(5, heightDm * 13 / 10));
           const { x, y } = portraitPosition(idx, pokemon.position);
           // Subtract the same fraction of the sprite so 100% lands flush with the edge.
           return (
             <button key={pokemon.id} className="member"
               aria-label={`Move ${pokemon.name}`} title="Drag or use arrow keys to move"
-              style={{ left: x + "%", top: y + "%", transform: `translate(-${x}%, -${y}%)` }}
+              style={{
+                ["--layer" as string]: 35 - Math.round(width),
+                width: width + "%", left: x + "%", top: y + "%",
+                transform: `translate(-${x}%, -${y}%)`,
+              }}
               onPointerDown={event => {
                 if (event.button !== 0 || drag.current) return;
                 event.currentTarget.setPointerCapture(event.pointerId);

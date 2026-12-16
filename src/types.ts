@@ -5,6 +5,7 @@ export interface Pokemon {
 }
 
 export interface DexEntry extends Pokemon {
+  heightDm: number;
   generation: number;
   types: string[];
 }

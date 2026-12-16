@@ -4,7 +4,7 @@ export const regions = [
   "Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea"
 ];
 
-// National Dex species and default types from PokéAPI's pokemon_species and pokemon_types CSVs.
+// National Dex species with default heights and types from PokéAPI's pokemon_species, pokemon and pokemon_types CSVs.
 export async function fetchPokemonList(signal?: AbortSignal): Promise<DexEntry[]> {
   const response = await fetch(import.meta.env.BASE_URL + "pokemon.json", { signal });
   if (!response.ok) throw new Error("Could not load the Pokédex");
