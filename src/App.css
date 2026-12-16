@@ -152,6 +152,17 @@ h1,h2,.readout,.team-grid,.member,.modal { font-family: "Courier New",monospace;
   .team-editor { flex-basis: 100%; }
   .team-editor + .team-status { display: flex; align-items: center; justify-content: space-between; width: 100%; }
 }
+.portrait-controls { display: flex; align-items: center; gap: 10px; }
+.change-background {
+  display: grid; place-items: center; width: 36px; height: 34px;
+  border: 2px solid var(--ink); border-radius: 10px; background: #ffda53;
+  box-shadow: inset 0 3px #fff4aa, 0 3px var(--ink);
+}
+.change-background:active { box-shadow: inset 0 2px #eeb32b, 0 1px var(--ink); }
+@container (max-width: 340px) {
+  .portrait-controls { gap: 6px; }
+  .team-editor + .team-status { flex-wrap: wrap; }
+}
 .shadow-toggle {
   display: flex; gap: 8px; align-items: center; min-height: 32px;
   font: 700 14px "Segoe UI", sans-serif;
@@ -171,7 +182,7 @@ h1,h2,.readout,.team-grid,.member,.modal { font-family: "Courier New",monospace;
   position: relative;
   isolation: isolate;
   height: max(280px,58cqi);
-  background: #a9e678 url("/field.svg") center / 100% 100%;
+  background: #a9e678 center / 100% 100%;
   border: 3px solid var(--ink);
   border-radius: 22px;
   box-shadow: 0 5px #405568, 0 14px 20px #28425921;

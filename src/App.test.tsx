@@ -25,6 +25,29 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 
+test("cycles portrait backgrounds without changing positions, shadows or the saved team", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
+  }));
+  const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png", position: { x: 15, y: 25 } };
+  const raw = JSON.stringify([{ name: "Kanto", team: [member, null, null, null, null, null] }]);
+  localStorage.setItem("pokemonTeams", raw);
+  render(<App />);
+  load("Kanto");
+  await screen.findByText("electric");
+  const portrait = screen.getByRole("group", { name: "Team portrait" });
+  const change = screen.getByRole("button", { name: "Change background" });
+  fireEvent.click(screen.getByRole("switch", { name: "Shadows" }));
+  expect(portrait.style.backgroundImage).toContain("field.svg");
+  for (const file of ["stadium.svg", "sakura.svg", "field.svg"]) {
+    fireEvent.click(change);
+    expect(portrait.style.backgroundImage).toContain(file);
+    expect(portrait).toHaveAttribute("data-shadows", "false");
+    expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "15%", top: "25%" });
+  }
+  expect(localStorage.getItem("pokemonTeams")).toBe(raw);
+});
+
 test("toggles portrait shadows and dismisses the save dropdown without saving", () => {
   render(<App />);
   const toggle = screen.getByRole("switch", { name: "Shadows" });

@@ -61,8 +61,16 @@ const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 };
 
+const backgrounds = [
+  { file: "field.svg", name: "Meadow" },
+  { file: "stadium.svg", name: "Tournament stadium" },
+  { file: "sakura.svg", name: "Sakura grove" },
+];
+
 export function TeamPanel({ team, catalog, onMove, menu }: Props) {
   const [shadows, setShadows] = useState(true);
+  const [scene, setScene] = useState(0);
+  const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
   const [fieldSize, setFieldSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
@@ -87,13 +95,24 @@ export function TeamPanel({ team, catalog, onMove, menu }: Props) {
             {team.map((member, i) => <i key={i} aria-hidden="true" className={member ? "ball filled" : "ball"} />)}
             <span>{team.filter(Boolean).length} / {team.length}</span>
           </div>
-          <button className="shadow-toggle" role="switch" aria-checked={shadows}
-            onClick={() => setShadows(value => !value)}>
-            Shadows
-          </button>
+          <div className="portrait-controls">
+            <button className="shadow-toggle" role="switch" aria-checked={shadows}
+              onClick={() => setShadows(value => !value)}>
+              Shadows
+            </button>
+            <button className="change-background" aria-label="Change background" title="Change background"
+              onClick={() => setScene(current => (current + 1) % backgrounds.length)}>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 4v6h-6M3 20v-6h6M21 10a9.2 9.2 0 0 0-16-4M3 14a9.2 9.2 0 0 0 16 4" />
+              </svg>
+            </button>
+            <span className="sr-only" aria-live="polite">{background.name}</span>
+          </div>
         </div>
       </div>
-      <div ref={portrait} className="portrait" data-shadows={shadows} role="group" aria-label="Team portrait">
+      <div ref={portrait} className="portrait" data-shadows={shadows} role="group" aria-label="Team portrait"
+        style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")` }}>
         {team.map((pokemon, idx) => {
           if (!pokemon) return null;
           // One metre occupies 13% of the field. Keep extreme sizes playable.

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#263270"/><stop offset="1" stop-color="#b782ed"/>
+    </linearGradient>
+    <radialGradient id="sand" cx=".5" cy=".44" r=".68">
+      <stop stop-color="#ffe6a6"/><stop offset=".7" stop-color="#f6cb80"/><stop offset="1" stop-color="#dc975a"/>
+    </radialGradient>
+    <pattern id="grains" width="67" height="29" patternUnits="userSpaceOnUse">
+      <path fill="#b7733e" opacity=".44" d="M2 4h2v1H2zM7 6h4v1H7zM24 19h3v1h-3zM29 18h1v1h-1zM43 9h5v1h-5zM51 23h2v2h-2zM56 25h4v1h-4zM62 12h1v1h-1zM35 2h2v1h-2zM11 24h1v1h-1z"/>
+      <path fill="#fff4ca" opacity=".7" d="M7 5h3v1H7zM22 10h5v1h-5zM25 18h2v1h-2zM41 22h3v1h-3zM50 22h3v1h-3zM57 4h2v1h-2zM14 16h2v1h-2z"/>
+    </pattern>
+    <g id="scuff">
+      <path fill="#c08143" d="M0 3h5V1h7V0h10v1h-8v2H6v1H0zM9 5h8v1H9z"/>
+      <path fill="#fff0b7" d="M1 4h6v1H1zM16 2h5v1h-5z"/>
+    </g>
+    <pattern id="fans" width="29" height="13" patternUnits="userSpaceOnUse">
+      <rect width="29" height="13" fill="#303c76"/>
+      <path fill="#6678c2" d="M0 0h29v2H0zM0 7h29v1H0z"/>
+      <path fill="#aaacf0" d="M1 1h3v4H1zM12 0h3v3h-3zM21 2h4v3h-4zM6 8h3v3H6zM17 7h4v4h-4z"/>
+      <path fill="#ffe082" d="M5 0h2v3H5zM24 8h3v3h-3z"/>
+      <path fill="#fc789e" d="M17 1h3v4h-3zM1 7h2v3H1z"/>
+      <path fill="#61eaf3" d="M9 1h2v3H9zM12 8h3v3h-3z"/>
+    </pattern>
+    <pattern id="lights" width="6" height="5" patternUnits="userSpaceOnUse">
+      <rect width="6" height="5" fill="#98eaff"/><rect width="5" height="4" fill="#fff"/>
+    </pattern>
+    <g id="stand">
+      <path fill="#172953" d="M0 4h16v6h16v6h22v5h21v4h31v3h54v69H0z"/>
+      <path fill="#67e5ff" d="M0 8h15v6h16v6h22v5h21v4h31v3h55v2h-56v-3H73v-4H52v-5H30v-6H14v-6H0z"/>
+      <path fill="url(#fans)" d="M0 15h13v6h16v6h22v5h21v4h31v3h57v33H75v4H33v6H0z"/>
+      <path fill="#202955" d="M0 43h32v5h42v3h86v6H70v-3H29v-5H0z"/>
+      <path fill="#8586db" d="M0 43h32v5h42v3h86v2H72v-3H30v-5H0z"/>
+      <path fill="#25355c" d="M36 37h4v-29h6v29h4v2H36z"/>
+      <rect x="23" y="3" width="40" height="19" rx="2" fill="#314779"/>
+      <rect x="25" y="5" width="36" height="15" fill="url(#lights)"/>
+      <path fill="#ddffff" opacity=".16" d="M25 20h36l61 105H0z"/>
+      <path fill="#465b96" d="M0 79h31v-6h42v-4h87v14H73v4H31v6H0z"/>
+      <path fill="#96fcff" d="M0 82h31v-6h42v-4h87v2H74v4H32v6H0z"/>
+      <path fill="#273265" d="M0 87h32v-6h42v-4h86v4H75v4H33v6H0z"/>
+      <path fill="#efffff" d="M10 30h2v-3h1v3h3v1h-3v3h-1v-3h-2zM86 42h3v-3h1v3h3v1h-3v3h-1v-3h-3zM48 61h3v-3h1v3h3v1h-3v3h-1v-3h-3z"/>
+    </g>
+    <g id="banner">
+      <path fill="#202a51" d="M0 0h18v26l-9 6-9-6z"/>
+      <path fill="currentColor" d="M2 2h14v23l-7 4-7-4z"/>
+      <path fill="#fffbe7" d="M4 8h3v3h4V8h3v6h-3v3H7v-3H4z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h320v98H0z"/>
+  <path fill="#fff9c5" d="M81 9h2v2h-2zM118 18h2v2h-2zM190 3h2v2h-2zM214 14h2v2h-2zM96 3h1v1h-1zM249 7h1v1h-1z"/>
+  <use href="#stand"/><use href="#stand" transform="translate(320 0) scale(-1 1)"/>
+  <use href="#banner" x="66" y="25" color="#f74664"/><use href="#banner" x="236" y="25" color="#249eff"/>
+  <!-- Championship screen -->
+  <rect x="125" y="8" width="70" height="35" rx="3" fill="#192649"/>
+  <rect x="128" y="11" width="64" height="29" fill="#516291"/>
+  <path fill="#f74664" d="M130 13h26v25h-26z"/><path fill="#249eff" d="M164 13h26v25h-26z"/>
+  <path fill="#fff" opacity=".6" d="m131 19 6 6-6 6h5l6-6-6-6zm58 0-6 6 6 6h-5l-6-6 6-6z"/>
+  <path fill="#24305c" d="M145 11h30v29h-30z"/>
+  <path fill="#ffb531" d="M149 17h22v6h-2v3h-18v-3h-2zM158 26h4v7h4v2h-12v-2h4z"/>
+  <path fill="#24305c" d="M151 19h18v4h-18z"/>
+  <path fill="#ffe15a" d="M153 15h14v10h-2v3h-3v2h-4v-2h-3v-3h-2z"/>
+  <path fill="#fffbd1" d="M153 15h14v2h-14zM155 18h2v6h-2z"/>
+  <!-- Illuminated players' entrance behind the trainer -->
+  <path fill="#435586" d="M140 86V61l6-6h28l6 6v25z"/>
+  <path fill="#84eaff" d="M143 86V62l5-5h24l5 5v24z"/>
+  <path fill="#ddffff" d="M146 86V64l4-4h20l4 4v22z"/>
+  <!-- Packed sand, shaded edges and worn chalk rings -->
+  <path fill="#bd7949" d="M0 96h34v-6h41v-4h170v4h41v6h34v84H0z"/>
+  <path fill="url(#sand)" d="M0 101h25v-4h22v-3h35v-4h156v4h35v3h22v4h25v79H0z"/>
+  <g fill="none" stroke="#fff7d5" opacity=".86">
+    <ellipse cx="160" cy="131" rx="149" ry="37" stroke-width="2" stroke-dasharray="51 1 24 2 93 1"/>
+    <ellipse cx="160" cy="131" rx="43" ry="14" stroke-width="2"/>
+    <path d="M11 131h106m86 0h106" stroke-width="2" stroke-dasharray="18 1 38 2"/>
+  </g>
+  <path fill="url(#grains)" d="M0 96h34v-6h41v-4h170v4h41v6h34v84H0z"/>
+  <g opacity=".54">
+    <use href="#scuff" x="38" y="117"/>
+    <use href="#scuff" transform="translate(114 107) scale(.7)"/>
+    <use href="#scuff" transform="translate(274 112) scale(-1 1)"/>
+    <use href="#scuff" transform="translate(89 143) scale(1.3)"/>
+    <use href="#scuff" transform="translate(237 149) scale(-1.4 1.2)"/>
+    <use href="#scuff" transform="translate(13 166) scale(1.7)"/>
+    <use href="#scuff" transform="translate(308 160) scale(-1.6 1.4)"/>
+  </g>
+</svg>
