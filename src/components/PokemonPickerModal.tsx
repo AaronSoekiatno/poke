@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DexEntry } from "../types";
 import { regions } from "../services/pokemon";
 import { FilterDropdown } from "./FilterDropdown";
-import { TypeBadges } from "./TypeBadges";
+import { PokemonChoices } from "./PokemonChoices";
 
 interface PickerProps {
   list: DexEntry[] | null;
@@ -54,19 +54,8 @@ export function PokemonPickerModal({ list, failed, blockedIds, onRetry, onClose,
               ...regions.map((region, i) => ({ value: String(i + 1), label: `${region} (Gen ${i + 1})` }))
             ]} />
           </div>
-          <div className="pokemon-choices" key={JSON.stringify([search, type, generation])}>
-            {!matches.length && <p role="status">No Pokémon match these filters.</p>}
-            {matches.map(pokemon => (
-              <button key={pokemon.id} disabled={blockedIds?.has(pokemon.id)}
-                aria-label={[pokemon.name, ...pokemon.types].join(" ")}
-                title={blockedIds?.has(pokemon.id) ? "Already on team" : undefined}
-                onClick={() => onPick(pokemon)}>
-                <img loading="lazy" src={pokemon.imageUrl} alt="" width="60" height="60" />
-                <span>{pokemon.name}</span>
-                <TypeBadges types={pokemon.types} />
-              </button>
-            ))}
-          </div>
+          <PokemonChoices key={JSON.stringify([search, type, generation])}
+            matches={matches} blockedIds={blockedIds} onPick={onPick} />
         </>
       ) : <p role="status">Loading...</p>}
       <button onClick={onClose}>Close</button>

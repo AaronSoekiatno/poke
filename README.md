@@ -8,7 +8,9 @@ Use Node.js 22.13+ on the 22.x line or Node.js 24. Run `npm ci` to install depen
 - `npm run build` type-checks the project and creates a Vite production build in `build/`.
 - `npm run preview` serves the production build locally.
 
-The catalog lives in `public/pokemon.json`. Pokémon artwork loads from the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites).
+The catalog lives in `public/pokemon.json`. The picker uses local WebP thumbnail sheets generated from the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites). Selected Pokémon still load full-resolution artwork from that repository.
+
+The sheets ship with the app. To refresh the artwork, change the version directory in `scripts/thumbnails.mjs` and `src/components/PokemonChoices.tsx`, run `npm run thumbnails` with network access, and commit the new sheets. Browsers cache versioned sheets for up to a year.
 
 ## Hosting
 

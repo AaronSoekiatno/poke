@@ -31,7 +31,7 @@ export default function App() {
         <section id="build" aria-labelledby="build-title">
           <div className="build-intro">
             <h1 id="build-title">Build your dream lineup</h1>
-            <p>Pick 6 Pokémon <span aria-hidden="true">·</span> Share your team portrait</p>
+            <p>Pick 6 Pokémon <span aria-hidden="true">·</span> Share your team portrait <span aria-hidden="true">·</span> Rank other lineups</p>
           </div>
           <div className="dex">
             <section className="panel">

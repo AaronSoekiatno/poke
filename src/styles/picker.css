@@ -1,16 +1,15 @@
 .modal { margin: auto; background: #263547; padding: 26px; border: 6px solid var(--red); border-radius: 20px; color: white; width: min(96vw,900px); }
 .modal::backdrop { background: #0c1d2bc9; }
 .pokemon-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(106px,1fr));
-  align-content: start;
-  gap: 9px;
   max-height: 60vh;
   min-height: min(224px, 60vh);
   overflow: auto;
   margin: 14px 0;
-  padding-bottom: 5px;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
 }
+.choice-rows { display: grid; position: absolute; inset-inline: 0; }
+.choice-art { display: block; width: 60px; height: 60px; margin-inline: auto; background-size: 500% 500%; }
 .filters { display: grid; grid-template-columns: 1.4fr 1fr 1.3fr; gap: 8px; margin-top: 14px; }
 .filters input, .filter-dropdown { font: 600 14px "Segoe UI", sans-serif; }
 .filters input { padding: 10px 6px; }
@@ -55,8 +54,8 @@
   cursor: pointer;
 }
 .filter-dropdown .active, .filter-dropdown [role=option]:hover { background: #ffcf35; }
-.pokemon-choices p { grid-column: 1/-1; }
-.pokemon-choices button { overflow-wrap: anywhere; }
+.pokemon-choices button { overflow-wrap: anywhere; font-size: 13px; line-height: 17px; padding: 6px 0; }
+.pokemon-choices button:focus-visible { outline-offset: -3px; }
 @media (max-width: 620px) {
   .modal { padding: 18px; }
   .filters { grid-template-columns: 2fr 3fr; }
@@ -65,5 +64,3 @@
   .filter-dropdown [role=listbox] { min-width: 130px; }
   .filter-dropdown:last-child [role=listbox] { right: 0; min-width: 170px; }
 }
-.pokemon-choices button { font-size: 13px; padding: 6px 0; }
-.pokemon-choices img { margin: auto; }

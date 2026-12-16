@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import react from "@vitejs/plugin-react";
+import type { Connect } from "vite";
 import { defineConfig } from "vitest/config";
 
 // Only the development server injects React Refresh scripts and live styles.
@@ -30,10 +31,24 @@ function securityHeaders(nonce?: string) {
 }
 
 const productionHeaders = securityHeaders();
+const thumbnailCache = "public, max-age=31536000, immutable";
+const cacheThumbnails: Connect.NextHandleFunction = (_request, response, next) => {
+  response.setHeader("Cache-Control", thumbnailCache);
+  next();
+};
 
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: "thumbnail-cache",
+      configureServer({ middlewares }) {
+        middlewares.use("/thumbnails/", cacheThumbnails);
+      },
+      configurePreviewServer({ middlewares }) {
+        middlewares.use("/thumbnails/", cacheThumbnails);
+      },
+    },
     {
       name: "development-csp",
       apply: "serve",
@@ -49,7 +64,8 @@ export default defineConfig({
       },
       generateBundle() {
         const lines = Object.entries(productionHeaders).map(([name, value]) => `  ${name}: ${value}`);
-        this.emitFile({ type: "asset", fileName: "_headers", source: `/*\n${lines.join("\n")}\n` });
+        this.emitFile({ type: "asset", fileName: "_headers",
+          source: `/*\n${lines.join("\n")}\n/thumbnails/*\n  Cache-Control: ${thumbnailCache}\n` });
       },
     },
   ],
