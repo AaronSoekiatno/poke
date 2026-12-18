@@ -272,6 +272,13 @@ test("starts a team from the portrait and enables downloads after picking", asyn
   fireEvent.click(await screen.findByRole("button", { name: /Pikachu electric/i }));
   expect(screen.getByRole("button", { name: "Slot 1, Pikachu" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Download portrait" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Save team" }));
+  fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "First team" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
+  expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
+  expect(JSON.parse(localStorage.getItem("pokemonTeams")!)[0].name).toBe("First team");
+  fireEvent.click(screen.getByRole("button", { name: "My Teams" }));
+  expect(screen.getByRole("button", { name: "First team", current: true })).toBeVisible();
 });
 
 test("loading a legacy team restores types and clears repeated members without rewriting the save", async () => {

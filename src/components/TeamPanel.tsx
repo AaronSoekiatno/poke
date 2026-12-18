@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DexEntry, Position, Team } from "../types";
-import { TeamMenu, type TeamMenuProps } from "./TeamMenu";
+import { TeamMenu, type MenuControls, type TeamMenuProps } from "./TeamMenu";
 import { exportPortrait } from "../services/exportPortrait";
 import { arrange, type Formation } from "../services/formations";
 import { FormationCarousel } from "./FormationCarousel";
 import { AvatarSize } from "./AvatarSize";
 
-interface Props {
+interface Props extends MenuControls {
   team: Team;
   catalog: DexEntry[] | null;
   onMove: (team: Team) => void;
@@ -76,7 +76,7 @@ const backgrounds = [
   { file: "sakura.svg", name: "Sakura grove" },
 ];
 
-export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, onResize }: Props) {
+export function TeamPanel({ menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, onResize }: Props) {
   const avatarWidth = 0.14 * avatarSize / 100;
   const [shadows, setShadows] = useState(true);
   const [scene, setScene] = useState(0);
@@ -116,26 +116,11 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onF
   return (
     <div className="roster">
       <div className="team-heading">
-        <TeamMenu {...menu} />
+        <TeamMenu {...menu} menuState={menuState} setMenuState={setMenuState} />
         <div className="team-status">
           <div className="progress">
             {team.map((member, i) => <i key={i} aria-hidden="true" className={member ? "ball filled" : "ball"} />)}
             <span>{team.filter(Boolean).length} / {team.length}</span>
-          </div>
-          <div className="portrait-controls">
-            <AvatarSize value={avatarSize} onChange={onResize} />
-            <button className="shadow-toggle" role="switch" aria-checked={shadows}
-              onClick={() => setShadows(value => !value)}>
-              Shadows
-            </button>
-            <button className="change-background" aria-label="Change background" title="Change background"
-              onClick={() => setScene(current => (current + 1) % backgrounds.length)}>
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 4v6h-6M3 20v-6h6M21 10a9.2 9.2 0 0 0-16-4M3 14a9.2 9.2 0 0 0 16 4" />
-              </svg>
-            </button>
-            <span className="sr-only" aria-live="polite">{background.name}</span>
           </div>
         </div>
       </div>
@@ -199,9 +184,28 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onF
           );
         })}
       </div>
+      <div className="portrait-tools">
+        {hasMembers && <FormationCarousel formation={formation} onSelect={onFormation} />}
+        <div className="portrait-controls">
+          <button className="change-background" aria-label="Change background" title="Change background"
+            onClick={() => setScene(current => (current + 1) % backgrounds.length)}>
+            <img alt="" src={import.meta.env.BASE_URL + background.file} />
+            <span aria-live="polite">{background.name}</span>
+            <span aria-hidden="true">&#x21bb;</span>
+          </button>
+          <button className="shadow-toggle" role="switch" aria-checked={shadows}
+            onClick={() => setShadows(value => !value)}>
+            Shadows
+          </button>
+          <AvatarSize value={avatarSize} onChange={onResize} />
+        </div>
+      </div>
       {hasMembers && (
         <div className="portrait-actions">
-          <FormationCarousel formation={formation} onSelect={onFormation} />
+          <button type="button" className="save-action" disabled={(menu.isSaved && !menu.dirty) || menuState === "save" || menuState === "rename"}
+            onClick={() => menu.selectedName ? menu.saveTeam() : setMenuState("save")}>
+            {menu.isSaved && !menu.dirty ? "Saved" : "Save team"}
+          </button>
           <button type="button" className="landing-button" disabled={exporting} onClick={download}>
             {exporting ? "Preparing PNG…" : "Download portrait"}
           </button>

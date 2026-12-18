@@ -1,3 +1,4 @@
+import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader } from "./components/SiteHeader";
 import { useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
@@ -11,6 +12,7 @@ import type { Pokemon } from "./types";
 export default function App() {
   const [activeSlot, setActiveSlot] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [menuState, setMenuState] = useState<MenuState>(null);
   const lineup = useTeam();
   const dex = usePokemon(pickerOpen || lineup.teamIds.size > 0);
 
@@ -26,16 +28,17 @@ export default function App() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader onTeams={() => setMenuState("open")} editing={menuState === "save" || menuState === "rename"} />
       <main className="landing">
         <section id="build" aria-labelledby="build-title">
           <div className="build-intro">
-            <h1 id="build-title">Build your dream lineup</h1>
-            <p>Pick 6 Pokémon <span aria-hidden="true">·</span> Share your team portrait <span aria-hidden="true">·</span> Rank other lineups</p>
+            <h1 id="build-title">Build your dream team</h1>
+            <p>Choose your six. Create your portrait.</p>
           </div>
           <div className="dex">
             <section className="panel">
               <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
+                menuState={menuState} setMenuState={setMenuState}
                 formation={lineup.formation} onFormation={lineup.selectFormation}
                 avatarSize={lineup.avatarSize} onResize={lineup.resizeAvatar}
                 onStart={() => openPicker(0)} />

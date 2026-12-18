@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { useTeam } from "../hooks/useTeam";
 
 export type TeamMenuProps = ReturnType<typeof useTeam>["menu"];
@@ -21,11 +21,17 @@ function Icon({ name }: { name: keyof typeof icons }) {
   );
 }
 
-export function TeamMenu({ selectedName, savedTeams, dirty, isSaved, nameError,
-  newTeam, renameTeam, saveTeam, loadTeam, deleteTeam }: TeamMenuProps) {
+export type MenuState = "open" | "rename" | "save" | null;
+export interface MenuControls {
+  menuState: MenuState;
+  setMenuState: (state: MenuState) => void;
+}
+
+export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, dirty, isSaved, nameError,
+  newTeam, renameTeam, saveTeam, loadTeam, deleteTeam }: TeamMenuProps & MenuControls) {
+  const open = menuState === "open";
+  const editing = open ? null : menuState;
   const [teamName, setTeamName] = useState("");
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<"rename" | "save" | null>(null);
   const [error, setError] = useState("");
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -33,7 +39,9 @@ export function TeamMenu({ selectedName, savedTeams, dirty, isSaved, nameError,
   const restoreFocus = useRef(false);
 
   useLayoutEffect(() => {
-    if (editing) {
+    if (open) {
+      trigger.current?.focus();
+    } else if (editing) {
       input.current?.focus();
       input.current?.select();
     } else if (restoreFocus.current) {
@@ -42,10 +50,10 @@ export function TeamMenu({ selectedName, savedTeams, dirty, isSaved, nameError,
     }
   }, [editing, open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     function dismiss(event: Event) {
-      if (!menu.current?.contains(event.target as Node)) setOpen(false);
+      if (!menu.current?.contains(event.target as Node)) setMenuState(null);
     }
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("focusin", dismiss);
@@ -53,19 +61,19 @@ export function TeamMenu({ selectedName, savedTeams, dirty, isSaved, nameError,
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("focusin", dismiss);
     };
-  }, [open]);
+  }, [open, setMenuState]);
 
   function close() {
     restoreFocus.current = true;
-    setEditing(null);
-    setOpen(false);
+    setTeamName("");
+    setError("");
+    setMenuState(null);
   }
 
   function edit(mode: "rename" | "save") {
-    setOpen(false);
     setError("");
     setTeamName(selectedName);
-    setEditing(mode);
+    setMenuState(mode);
   }
 
   function submit(event: React.FormEvent) {
@@ -96,7 +104,7 @@ export function TeamMenu({ selectedName, savedTeams, dirty, isSaved, nameError,
       if (open && event.key === "Escape") close();
     }}>
       <h2>
-        <button ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}
+        <button ref={trigger} aria-expanded={open} onClick={() => setMenuState(open ? null : "open")}
           aria-description={dirty ? "Unsaved changes" : undefined}>
           <span>{selectedName || "Untitled Team"}</span>
           {dirty && <i title="Unsaved changes" aria-hidden="true" />}

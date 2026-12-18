@@ -1,6 +1,6 @@
 ﻿import { useRef } from "react";
 
-export function SiteHeader() {
+export function SiteHeader({ onTeams, editing }: { onTeams: () => void; editing: boolean }) {
   const guide = useRef<HTMLDialogElement>(null);
 
   return (
@@ -10,8 +10,9 @@ export function SiteHeader() {
           <img src="/mark.svg" alt="" width="44" height="44" />
           <span>ratemy<span>poké</span></span>
         </a>
-        <button className="guide-button" aria-haspopup="dialog" onClick={() => guide.current?.showModal()}>
-          <span aria-hidden="true">?</span> Quick guide
+        <button className="teams-link" disabled={editing} onClick={onTeams}>My Teams</button>
+        <button className="guide-button" aria-label="Quick guide" aria-haspopup="dialog" onClick={() => guide.current?.showModal()}>
+          <span aria-hidden="true">?</span><span className="guide-label">Quick guide</span>
         </button>
       </div>
       <dialog ref={guide} className="guide" aria-labelledby="guide-title">
@@ -20,7 +21,7 @@ export function SiteHeader() {
           <li>Choose a slot on the Pokédex to find a Pokémon. You can add up to six.</li>
           <li>Browse formations below the portrait. Smart places Flying types overhead. Shuffle varies the current formation.</li>
           <li>Drag Pokémon or use the arrow keys for a Custom layout. Hold Shift for bigger steps. Shuffling a Custom layout starts from Smart.</li>
-          <li>Open the team name menu and choose <strong>Save Team</strong>. Your teams stay in this browser.</li>
+          <li>Choose <strong>Save Team</strong>. Find saved teams under My Teams in this browser.</li>
         </ol>
         <button onClick={() => guide.current?.close()}>Got it</button>
       </dialog>
