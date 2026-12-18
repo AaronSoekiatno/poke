@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { isTrainer, type Trainer } from "../services/trainer";
 import { TrainerSprite } from "./TrainerSprite";
 
@@ -35,6 +35,7 @@ function initialPresets() {
 }
 
 export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) {
+  const grid = useRef<HTMLDivElement>(null);
   const [presets, setPresets] = useState(initialPresets);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -71,7 +72,8 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
         return;
       }
       return [{ name: label, size, trainer }, ...current];
-    }, `Saved “${label}” in this browser.`);
+    }, "Preset saved in this browser.");
+    if (grid.current) grid.current.scrollTop = 0;
   }
 
   function select(preset?: Preset) {
@@ -82,19 +84,20 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
   }
 
   return <>
-    <div className="preset-list" role="group" aria-label="Trainer presets">
-      <div className="preset-row">
+    <div className="preset-list" ref={grid} role="group" aria-label="Trainer presets">
+      <div className="preset-card">
         <button className="preset-choice" aria-label="Shadow" aria-pressed={!trainer} onClick={() => select()}>
           <TrainerSprite />
-          <span>Shadow<small>Default silhouette</small></span>
+          <span>Shadow</span>
         </button>
       </div>
       {presets?.map(preset => (
-        <div className="preset-row" key={preset.name}>
+        <div className="preset-card" key={preset.name}>
           <button className="preset-choice" aria-label={preset.name} aria-pressed={selected === preset}
+            title={`${preset.name} · ${preset.trainer.hairstyle} · ${preset.trainer.shirt} · ${preset.size}%`}
             onClick={() => select(preset)}>
             <TrainerSprite trainer={preset.trainer} />
-            <span>{preset.name}<small>{preset.trainer.hairstyle} · {preset.trainer.shirt} · {preset.size}%</small></span>
+            <span>{preset.name}</span>
           </button>
           <button className="delete-preset" aria-label={`Delete preset ${preset.name}`} title="Delete preset" onClick={() => {
             if (window.confirm(`Delete the preset “${preset.name}”?`)) {
@@ -109,7 +112,7 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
         </div>
       ))}
     </div>
-    {trainer ? (
+    <div className="preset-actions">{trainer ? (
       <form className="preset-form" onSubmit={save}>
         <label htmlFor="preset-name">Save current trainer</label>
         <input id="preset-name" placeholder="Preset name" maxLength={32} value={name} onChange={event => {
@@ -119,9 +122,9 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
         }} />
         <button className="landing-button" type="submit">Save</button>
       </form>
-    ) : <button className="design-trainer" onClick={onCustomize}>Design a trainer</button>}
+    ) : <button className="design-trainer" onClick={onCustomize}>Design a trainer</button>}</div>
     {error || !presets
       ? <p role="alert" className="preset-note">{error || "Couldn’t load saved presets."}</p>
-      : <p role="status" className="preset-note">{message || "Presets saved in this browser are available to all your teams."}</p>}
+      : <p role="status" className="preset-note">{message || "Use saved presets across teams in this browser."}</p>}
   </>;
 }
