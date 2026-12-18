@@ -176,6 +176,43 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   vi.spyOn(window, "confirm").mockReturnValue(true);
   chooseTeamAction("Delete Team");
   expect(localStorage.getItem("pokemonTeams")).toBe("[]");
+  expect(screen.getAllByLabelText(/^Slot \d, empty$/)).toHaveLength(6);
+  expect(screen.getByText("Untitled Team")).toBeVisible();
+  expect(screen.queryByLabelText(/^Move /)).toBeNull();
+  expect(screen.queryByText("Download portrait")).toBeNull();
+});
+
+test("deletion selects the next saved team or the previous one at the end", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
+  }));
+  const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png" };
+  const last = {
+    name: "Gold", team: [member, null, null, null, null, null],
+    formation: { name: "Leader", variant: 0 }, avatarSize: 80,
+  };
+  const raw = JSON.stringify([saved, { ...saved, name: "Blue" }, last]);
+  localStorage.setItem("pokemonTeams", raw);
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  render(<App />);
+  load("Blue");
+  fireEvent.click(screen.getByRole("button", { name: "Avatar size" }));
+  fireEvent.change(screen.getByRole("slider"), { target: { value: "75" } });
+  chooseTeamAction("Delete Team");
+  expect(screen.getByText("Blue")).toBeVisible();
+  expect(localStorage.getItem("pokemonTeams")).toBe(raw);
+  chooseTeamAction("Delete Team");
+  expect(screen.getByText("Gold")).toBeVisible();
+  expect(await screen.findByText("electric")).toBeVisible();
+  expect(screen.getByLabelText("Slot 1, Pikachu")).toBeVisible();
+  expect(screen.getByText("Leader")).toBeVisible();
+  expect(parseFloat(screen.getByLabelText("Team portrait").style.getPropertyValue("--avatar-width"))).toBeCloseTo(11.2);
+  chooseTeamAction("Delete Team");
+  expect(screen.getByText("Kanto")).toBeVisible();
+  expect(screen.getAllByLabelText(/^Slot \d, empty$/)).toHaveLength(6);
+  expect(JSON.parse(localStorage.getItem("pokemonTeams")!)).toEqual([saved]);
+  expect(confirm).toHaveBeenCalledTimes(3);
+  confirm.mockRestore();
 });
 
 test("navigates the six device slots and mirrors edits in the portrait", async () => {

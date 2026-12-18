@@ -44,33 +44,30 @@ export function useTeam() {
   }
 
   function newTeam() {
-    if (!canSwitch()) return;
-    setTeam(Array(6).fill(null));
-    setAvatarSize(90);
-    setFormation(smart);
-    setSelectedName("");
-    setDirty(false);
-    setStorageError("");
+    if (canSwitch()) displayTeam();
   }
 
   function loadTeam(name: string) {
     const selected = savedTeams.find(saved => saved.name === name);
-    if (!selected || !canSwitch()) return;
+    if (selected && canSwitch()) displayTeam(selected);
+  }
+
+  function displayTeam(selected?: SavedTeam) {
     // Keep the first occurrence in older saves that allowed duplicates.
     const seen = new Set<number>();
-    const members = selected.team.map(member => {
+    const members = selected?.team.map(member => {
       if (!member || seen.has(member.id)) return null;
       seen.add(member.id);
       return member;
-    });
+    }) ?? Array(6).fill(null);
     setTeam(members);
-    const size = selected.avatarSize;
+    const size = selected?.avatarSize;
     setAvatarSize(typeof size === "number" && Number.isInteger(size) && size >= 50 && size <= 150
       ? Math.min(size, 100) : 90);
-    const preset = selected.formation;
+    const preset = selected?.formation;
     setFormation(!members.some(Boolean) ? smart :
       preset && names.includes(preset.name) && Number.isInteger(preset.variant) ? preset : null);
-    setSelectedName(name);
+    setSelectedName(selected?.name ?? "");
     setDirty(false);
     setStorageError("");
   }
@@ -125,9 +122,9 @@ export function useTeam() {
 
   function deleteTeam() {
     if (!isSaved || !window.confirm(`Are you sure you want to delete "${selectedName}"?`)) return;
-    if (!persist(savedTeams.filter(t => t.name !== selectedName))) return;
-    setSelectedName("");
-    setDirty(team.some(Boolean));
+    const index = savedTeams.findIndex(t => t.name === selectedName);
+    const remaining = savedTeams.filter(t => t.name !== selectedName);
+    if (persist(remaining)) displayTeam(remaining[index] ?? remaining.at(-1));
   }
 
   return {
