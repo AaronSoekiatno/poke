@@ -2,11 +2,15 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { DexEntry, Position, Team } from "../types";
 import { TeamMenu, type TeamMenuProps } from "./TeamMenu";
 import { exportPortrait } from "../services/exportPortrait";
+import { arrange, type Formation } from "../services/formations";
+import { FormationCarousel } from "./FormationCarousel";
 
 interface Props {
   team: Team;
   catalog: DexEntry[] | null;
-  onMove: (slot: number, position: Position) => void;
+  onMove: (team: Team) => void;
+  formation: Formation | null;
+  onFormation: (next: Formation) => void;
   menu: TeamMenuProps;
   onStart: () => void;
 }
@@ -69,7 +73,7 @@ const backgrounds = [
   { file: "sakura.svg", name: "Sakura grove" },
 ];
 
-export function TeamPanel({ team, catalog, onMove, menu, onStart }: Props) {
+export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onFormation }: Props) {
   const [shadows, setShadows] = useState(true);
   const [scene, setScene] = useState(0);
   const background = backgrounds[scene];
@@ -103,6 +107,7 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart }: Props) {
     return () => observer.disconnect();
   }, []);
   const drag = useRef<{ id: number; start: Position; origin: Position } | null>(null);
+  const layout = arrange(team, catalog, formation, fieldSize);
 
   return (
     <div className="roster">
@@ -129,7 +134,7 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart }: Props) {
           </div>
         </div>
       </div>
-      <div ref={portrait} className="portrait" data-shadows={shadows} role="group" aria-label="Team portrait"
+      <div ref={portrait} className="portrait" data-preset={!!formation} data-shadows={shadows} role="group" aria-label="Team portrait"
         style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")` }}>
         {!hasMembers && (
           <button type="button" className="landing-button portrait-start" onClick={onStart}>
@@ -138,14 +143,17 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart }: Props) {
         )}
         {team.map((pokemon, idx) => {
           if (!pokemon) return null;
-          // One metre occupies 13% of the field. Keep extreme sizes playable.
-          const heightDm = catalog?.find(entry => entry.id === pokemon.id)?.heightDm ?? 10;
-          const width = Math.min(34, Math.max(5, heightDm * 13 / 10));
-          const { x, y } = avoidTrainer(portraitPosition(idx, pokemon.position), width, fieldSize);
-          const move = (next: Position) => onMove(idx, avoidTrainer(next, width, fieldSize));
+          const { width, position, airborne } = layout[idx]!;
+          const { x, y } = avoidTrainer(portraitPosition(idx, position), width, fieldSize);
+          const move = (next: Position) => onMove(team.map((member, slot) => {
+            const sprite = layout[slot];
+            if (!member || !sprite) return null;
+            const snapshot = formation ? { ...member, position: sprite.position, scale: sprite.width, airborne: sprite.airborne } : member;
+            return slot === idx ? { ...snapshot, position: avoidTrainer(next, width, fieldSize) } : snapshot;
+          }));
           // Subtract the same fraction of the sprite so 100% lands flush with the edge.
           return (
-            <button key={pokemon.id} className="member"
+            <button key={pokemon.id} className="member" data-airborne={airborne}
               aria-label={`Move ${pokemon.name}`} title="Drag or use arrow keys to move"
               style={{
                 ["--layer" as string]: 35 - Math.round(width),
@@ -187,6 +195,7 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart }: Props) {
       </div>
       {hasMembers && (
         <div className="portrait-actions">
+          <FormationCarousel formation={formation} onSelect={onFormation} />
           <button type="button" className="landing-button" disabled={exporting} onClick={download}>
             {exporting ? "Preparing PNG…" : "Download portrait"}
           </button>

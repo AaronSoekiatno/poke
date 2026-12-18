@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { loadTeams, storeTeams } from "../services/teamStorage";
-import type { Pokemon, Position, SavedTeam, Team } from "../types";
+import type { Pokemon, SavedTeam, Team } from "../types";
+import { names, smart, type Formation } from "../services/formations";
 
 export function useTeam() {
   const [team, setTeam] = useState<Team>(Array(6).fill(null));
+  const [formation, setFormation] = useState<Formation | null>(smart);
   const [savedTeams, setSavedTeams] = useState<SavedTeam[]>(loadTeams);
   const [selectedName, setSelectedName] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -14,14 +16,19 @@ export function useTeam() {
   function place(pokemon: Pokemon | null, slot: number) {
     if (slot < 0 || slot >= team.length || (pokemon && teamIds.has(pokemon.id))) return false;
     setTeam(team.map((member, i) => i === slot ? pokemon : member));
+    if (!pokemon && teamIds.size === 1) setFormation(smart);
     setDirty(true);
     return true;
   }
 
-  function move(slot: number, position: Position) {
-    setTeam(current => current.map((member, i) =>
-      i === slot && member ? { ...member, position } : member
-    ));
+  function move(next: Team) {
+    setTeam(next);
+    setFormation(null);
+    setDirty(true);
+  }
+
+  function selectFormation(next: Formation) {
+    setFormation(next);
     setDirty(true);
   }
 
@@ -32,6 +39,7 @@ export function useTeam() {
   function newTeam() {
     if (!canSwitch()) return;
     setTeam(Array(6).fill(null));
+    setFormation(smart);
     setSelectedName("");
     setDirty(false);
     setStorageError("");
@@ -48,6 +56,9 @@ export function useTeam() {
       return member;
     });
     setTeam(members);
+    const preset = selected.formation;
+    setFormation(!members.some(Boolean) ? smart :
+      preset && names.includes(preset.name) && Number.isInteger(preset.variant) ? preset : null);
     setSelectedName(name);
     setDirty(false);
     setStorageError("");
@@ -88,9 +99,10 @@ export function useTeam() {
   function saveTeam(value = selectedName) {
     const name = value.trim();
     if (nameError(name)) return false;
+    const record = { name, team, formation: teamIds.size ? formation ?? undefined : undefined };
     const next = isSaved
-      ? savedTeams.map(saved => saved.name === selectedName ? { name, team } : saved)
-      : [...savedTeams, { name, team }];
+      ? savedTeams.map(saved => saved.name === selectedName ? record : saved)
+      : [...savedTeams, record];
     if (!persist(next)) return false;
     setSelectedName(name);
     setDirty(false);
@@ -105,7 +117,7 @@ export function useTeam() {
   }
 
   return {
-    team, teamIds, place, move, storageError,
+    team, teamIds, place, move, formation, selectFormation, storageError,
     menu: { selectedName, savedTeams, dirty, isSaved, nameError, newTeam, renameTeam, saveTeam, loadTeam, deleteTeam },
   };
 }

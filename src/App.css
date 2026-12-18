@@ -112,10 +112,11 @@ button:enabled:active { transform: translateY(2px); }
 }
 .portrait-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   justify-content: end;
   gap: 14px;
-  margin-top: 16px;
+  margin-top: 22px;
 }
 .portrait-actions p { color: #a3182e; }
 .reader {
@@ -307,7 +308,7 @@ h1,h2,.readout,.team-grid,.member,.modal { font-family: "Courier New",monospace;
 }
 .member:focus, .member:active { z-index: 100; }
 .member:active { cursor: grabbing; }
-.portrait[data-shadows=true] .member::before {
+.portrait[data-shadows=true] .member:not([data-airborne=true])::before {
   content: ""; position: absolute; bottom: 0; left: 7%; width: 86%; height: 10%; border-radius: 50%;
   background: #185b4c66;
 }
@@ -345,4 +346,35 @@ input::placeholder { color: #586568; }
   .ball { width: 15px; }
   .ball::after { width: 7px; height: 7px; }
   .team-heading { font-size: 14px; }
+}
+
+.formations {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-right: auto; color: var(--ink);
+}
+.formations > button {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  background: #fffef6; border: 2px solid var(--ink); border-radius: 10px;
+  box-shadow: 0 3px var(--ink); font: bold 30px/1 monospace;
+}
+.formations > .shuffle { background: #b8ece6; margin-left: 4px; }
+.formation-display { text-align: center; font: bold 16px/20px "Courier New", monospace; }
+.formation-dots { display: flex; }
+.formation-dots button { width: 24px; height: 24px; display: grid; place-items: center; }
+.formation-dots button::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; background: #a9bac5;
+}
+.formation-dots button[aria-pressed=true]::before {
+  background: #ef4056; box-shadow: 0 0 0 2px var(--ink);
+}
+.formation-dots button:hover::before { background: var(--ink); }
+@container (max-width: 515px) {
+  .portrait-actions { justify-content: center; }
+  .formations { width: 100%; margin: 0; gap: 3px; }
+  .formations > button { width: 36px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portrait[data-preset=true] .member {
+    transition: left .35s ease, top .35s ease, transform .35s ease, width .35s ease;
+  }
 }

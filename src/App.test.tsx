@@ -333,3 +333,44 @@ test("keeps loaded, dragged and keyboard-moved teammates clear of the trainer", 
     vi.unstubAllGlobals();
   }
 });
+
+test("cycles formations, shuffles within Smart and preserves the layout when nudging a member", async () => {
+  const entries = [
+    { id: 6, name: "charizard", heightDm: 17, generation: 1, types: ["fire", "flying"] },
+    { id: 25, name: "pikachu", heightDm: 4, generation: 1, types: ["electric"] },
+  ];
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => entries }));
+  const team = entries.map(({ id, name }) => ({ id, name, imageUrl: "/mark.svg" }));
+  localStorage.setItem("pokemonTeams", JSON.stringify([{ name: "Demo", team: [...team, null, null, null, null] }]));
+  const { unmount } = render(<App />);
+  load("Demo");
+  await screen.findByText("flying");
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const flyer = () => screen.getByLabelText("Move charizard");
+  const ground = () => screen.getByLabelText("Move pikachu");
+  click("Next formation");
+  expect(flyer()).toHaveAttribute("data-airborne", "true");
+  expect(flyer()).toHaveStyle({ left: "50%" });
+  expect(parseFloat(flyer().style.top)).toBeLessThan(parseFloat(ground().style.top));
+  click("Previous formation");
+  expect(screen.getByText("Tournament")).toBeVisible();
+  click("Next formation");
+  const initial = ground().style.left;
+  click("Shuffle formation");
+  expect(ground().style.left).not.toBe(initial);
+  expect(screen.getByText("Smart")).toBeVisible();
+  const shuffled = flyer().style.left;
+  chooseTeamAction("Save Team");
+  unmount();
+  render(<App />);
+  load("Demo");
+  await screen.findByText("flying");
+  expect(flyer().style.left).toBe(shuffled);
+  fireEvent.keyDown(ground(), { key: "ArrowLeft" });
+  expect(screen.getByText("Custom")).toBeVisible();
+  expect(flyer().style.left).toBe(shuffled);
+  expect(flyer()).toHaveAttribute("data-airborne", "true");
+  click("Squad 2 formation");
+  expect(screen.getByText("Squad 2")).toBeVisible();
+  expect(flyer()).toHaveAttribute("data-airborne", "false");
+});

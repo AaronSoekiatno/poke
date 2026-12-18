@@ -11,9 +11,11 @@ export async function exportPortrait(field: HTMLElement, scene: string, shadows:
   const height = field.clientHeight;
   const bounds = field.getBoundingClientRect();
   const sprites = Array.from(field.querySelectorAll<HTMLImageElement>(".member img"), image => {
+    image.parentElement?.getAnimations?.().forEach(animation => animation.finish());
     const rect = image.getBoundingClientRect();
     return {
       url: image.src,
+      airborne: image.parentElement?.dataset.airborne === "true",
       x: rect.left - bounds.left - field.clientLeft,
       y: rect.top - bounds.top - field.clientTop,
       width: rect.width,
@@ -60,7 +62,7 @@ export async function exportPortrait(field: HTMLElement, scene: string, shadows:
     const drawHeight = image.naturalHeight * fit;
     const center = sprite.x + sprite.width / 2;
     const bottom = sprite.y + sprite.height;
-    shadow(center, bottom - sprite.height * 0.05, sprite.width * 0.43, sprite.height * 0.05);
+    if (!sprite.airborne) shadow(center, bottom - sprite.height * 0.05, sprite.width * 0.43, sprite.height * 0.05);
     context.drawImage(image, center - drawWidth / 2, bottom - drawHeight, drawWidth, drawHeight);
   });
 

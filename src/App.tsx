@@ -36,6 +36,7 @@ export default function App() {
           <div className="dex">
             <section className="panel">
               <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
+                formation={lineup.formation} onFormation={lineup.selectFormation}
                 onStart={() => openPicker(0)} />
               {lineup.storageError && <p role="alert">{lineup.storageError}</p>}
             </section>

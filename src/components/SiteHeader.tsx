@@ -18,7 +18,8 @@ export function SiteHeader() {
         <h2 id="guide-title">Quick guide</h2>
         <ol>
           <li>Choose a slot on the Pokédex to find a Pokémon. You can add up to six.</li>
-          <li>Drag Pokémon around the portrait, or focus one and use the arrow keys. Hold Shift for bigger steps.</li>
+          <li>Browse formations below the portrait. Smart places Flying types overhead. Shuffle varies the current formation.</li>
+          <li>Drag Pokémon or use the arrow keys for a Custom layout. Hold Shift for bigger steps. Shuffling a Custom layout starts from Smart.</li>
           <li>Open the team name menu and choose <strong>Save Team</strong>. Your teams stay in this browser.</li>
         </ol>
         <button onClick={() => guide.current?.close()}>Got it</button>
