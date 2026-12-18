@@ -1,3 +1,5 @@
+import { playHandheld } from "../services/handheldAudio";
+
 interface ControlsProps {
   activeSlot: number;
   occupied: boolean;
@@ -19,7 +21,10 @@ export function PokedexControls({ activeSlot, occupied, onSlot, onChoose, onRemo
     <div className="controls">
       <div className="dpad">
         {directions.map(({ step, label, icon, disabled }) => (
-          <button key={step} aria-label={label} disabled={disabled} onClick={() => onSlot(activeSlot + step)}>
+          <button key={step} aria-label={label} disabled={disabled} onClick={() => {
+            playHandheld("arrow");
+            onSlot(activeSlot + step);
+          }}>
             {icon}
           </button>
         ))}
