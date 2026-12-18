@@ -6,6 +6,7 @@ import { names, smart, type Formation } from "../services/formations";
 export function useTeam() {
   const [team, setTeam] = useState<Team>(Array(6).fill(null));
   const [formation, setFormation] = useState<Formation | null>(smart);
+  const [avatarSize, setAvatarSize] = useState(90);
   const [savedTeams, setSavedTeams] = useState<SavedTeam[]>(loadTeams);
   const [selectedName, setSelectedName] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -27,6 +28,12 @@ export function useTeam() {
     setDirty(true);
   }
 
+  function resizeAvatar(size: number) {
+    if (size === avatarSize) return;
+    setAvatarSize(size);
+    setDirty(true);
+  }
+
   function selectFormation(next: Formation) {
     setFormation(next);
     setDirty(true);
@@ -39,6 +46,7 @@ export function useTeam() {
   function newTeam() {
     if (!canSwitch()) return;
     setTeam(Array(6).fill(null));
+    setAvatarSize(90);
     setFormation(smart);
     setSelectedName("");
     setDirty(false);
@@ -56,6 +64,9 @@ export function useTeam() {
       return member;
     });
     setTeam(members);
+    const size = selected.avatarSize;
+    setAvatarSize(typeof size === "number" && Number.isInteger(size) && size >= 50 && size <= 150
+      ? Math.min(size, 100) : 90);
     const preset = selected.formation;
     setFormation(!members.some(Boolean) ? smart :
       preset && names.includes(preset.name) && Number.isInteger(preset.variant) ? preset : null);
@@ -99,7 +110,10 @@ export function useTeam() {
   function saveTeam(value = selectedName) {
     const name = value.trim();
     if (nameError(name)) return false;
-    const record = { name, team, formation: teamIds.size ? formation ?? undefined : undefined };
+    const record = {
+      name, team, formation: teamIds.size ? formation ?? undefined : undefined,
+      avatarSize: avatarSize === 90 ? undefined : avatarSize,
+    };
     const next = isSaved
       ? savedTeams.map(saved => saved.name === selectedName ? record : saved)
       : [...savedTeams, record];
@@ -117,7 +131,7 @@ export function useTeam() {
   }
 
   return {
-    team, teamIds, place, move, formation, selectFormation, storageError,
+    team, teamIds, place, move, formation, selectFormation, avatarSize, resizeAvatar, storageError,
     menu: { selectedName, savedTeams, dirty, isSaved, nameError, newTeam, renameTeam, saveTeam, loadTeam, deleteTeam },
   };
 }

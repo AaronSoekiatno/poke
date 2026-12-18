@@ -6,7 +6,7 @@ async function loadImage(url: string) {
   return image;
 }
 
-export async function exportPortrait(field: HTMLElement, scene: string, shadows: boolean, name: string) {
+export async function exportPortrait(field: HTMLElement, scene: string, shadows: boolean, name: string, avatarWidth: number) {
   const width = field.clientWidth;
   const height = field.clientHeight;
   const bounds = field.getBoundingClientRect();
@@ -49,11 +49,11 @@ export async function exportPortrait(field: HTMLElement, scene: string, shadows:
   };
 
   // Match the trainer and ground shadows to their placement in App.css.
-  const trainerWidth = width * 0.14;
+  const trainerWidth = width * avatarWidth;
   const trainerHeight = trainerWidth * 96 / 56;
   const trainerTop = height * 0.74 - trainerHeight;
   shadow(width / 2, trainerTop + trainerHeight * 0.94, trainerWidth * 0.47, trainerHeight * 0.052);
-  context.drawImage(trainer, width * 0.43, trainerTop, trainerWidth, trainerHeight);
+  context.drawImage(trainer, (width - trainerWidth) / 2, trainerTop, trainerWidth, trainerHeight);
 
   sprites.forEach((sprite, i) => {
     const image = images[i];

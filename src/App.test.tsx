@@ -309,7 +309,7 @@ test("keeps loaded, dragged and keyboard-moved teammates clear of the trainer", 
     disconnect() {}
   });
   const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png", position: { x: 49, y: 50 } };
-  const raw = JSON.stringify([{ name: "Overlap", team: [member, null, null, null, null, null] }]);
+  const raw = JSON.stringify([{ name: "Overlap", avatarSize: 150, team: [member, null, null, null, null, null] }]);
   localStorage.setItem("pokemonTeams", raw);
   try {
     render(<App />);
@@ -373,4 +373,43 @@ test("cycles formations, shuffles within Smart and preserves the layout when nud
   click("Squad 2 formation");
   expect(screen.getByText("Squad 2")).toBeVisible();
   expect(flyer()).toHaveAttribute("data-airborne", "false");
+});
+
+test("resizes the avatar, saves it per team and resets without changing the formation", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
+  }));
+  const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png" };
+  localStorage.setItem("pokemonTeams", JSON.stringify([
+    { name: "Demo", team: [member, null, null, null, null, null] }, saved
+  ]));
+  render(<App />);
+  load("Demo");
+  fireEvent.click(screen.getByLabelText("Leader formation"));
+  const toggle = screen.getByRole("button", { name: "Avatar size" });
+  const slider = () => screen.getByRole("slider", { name: "Avatar size" });
+  const width = () => parseFloat(screen.getByLabelText("Team portrait").style.getPropertyValue("--avatar-width"));
+  fireEvent.click(toggle);
+  expect(slider()).toHaveValue("90");
+  expect(slider()).toHaveAttribute("max", "100");
+  expect(slider()).toHaveAttribute("step", "1");
+  fireEvent.change(slider(), { target: { value: "91" } });
+  expect(width()).toBeCloseTo(12.74);
+  expect(screen.getByText("Leader")).toBeVisible();
+  fireEvent.keyDown(slider(), { key: "Escape" });
+  expect(toggle).toHaveFocus();
+  expect(screen.queryByRole("slider")).toBeNull();
+  chooseTeamAction("Save Team");
+  load("Kanto");
+  expect(width()).toBeCloseTo(12.6);
+  load("Demo");
+  expect(width()).toBeCloseTo(12.74);
+  fireEvent.click(toggle);
+  fireEvent.change(slider(), { target: { value: "50" } });
+  expect(width()).toBeCloseTo(7);
+  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  expect(slider()).toHaveValue("90");
+  expect(width()).toBeCloseTo(12.6);
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole("slider")).toBeNull();
 });

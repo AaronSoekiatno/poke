@@ -42,7 +42,7 @@ function grounded(name: Formation["name"], count: number): Anchor[] {
 }
 
 export function arrange(team: Team, catalog: DexEntry[] | null, formation: Formation | null,
-  field: { width: number; height: number }) {
+  field: { width: number; height: number }, avatarWidth: number) {
   const members = team.map(member => {
     if (!member) return null;
     const entry = catalog?.find(item => item.id === member.id);
@@ -82,6 +82,12 @@ export function arrange(team: Team, catalog: DexEntry[] | null, formation: Forma
         center += variant & 1 ? 4 : -4;
       }
       if (variant && name !== "Squad") feet += ((variant >> 3) - 1.5) * (sky ? 0.6 : 1.2);
+      // Keep overhead sprites above the trainer even at maximum avatar size.
+      if (Math.abs(center - 50) <= 4 && feet < 50) {
+        const clearance = h * 0.74 - w * avatarWidth * 93 / 56 - 4;
+        feet = Math.min(feet, clearance * 100 / h);
+        cap = Math.min(cap, clearance * 100 / w);
+      }
       item.width = Math.min(item.width, cap);
       const size = Math.max(28, w * item.width / 100);
       // The portrait translates sprites by their own percentage of the anchor.

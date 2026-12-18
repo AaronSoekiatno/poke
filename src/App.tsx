@@ -37,6 +37,7 @@ export default function App() {
             <section className="panel">
               <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
                 formation={lineup.formation} onFormation={lineup.selectFormation}
+                avatarSize={lineup.avatarSize} onResize={lineup.resizeAvatar}
                 onStart={() => openPicker(0)} />
               {lineup.storageError && <p role="alert">{lineup.storageError}</p>}
             </section>

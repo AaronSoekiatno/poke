@@ -4,12 +4,15 @@ import { TeamMenu, type TeamMenuProps } from "./TeamMenu";
 import { exportPortrait } from "../services/exportPortrait";
 import { arrange, type Formation } from "../services/formations";
 import { FormationCarousel } from "./FormationCarousel";
+import { AvatarSize } from "./AvatarSize";
 
 interface Props {
   team: Team;
   catalog: DexEntry[] | null;
   onMove: (team: Team) => void;
   formation: Formation | null;
+  avatarSize: number;
+  onResize: (size: number) => void;
   onFormation: (next: Formation) => void;
   menu: TeamMenuProps;
   onStart: () => void;
@@ -28,7 +31,7 @@ function portraitPosition(slot: number, saved?: Position) {
 
 interface FieldSize { width: number; height: number }
 
-function avoidTrainer(position: Position, percent: number, field: FieldSize): Position {
+function avoidTrainer(position: Position, percent: number, field: FieldSize, avatarWidth: number): Position {
   const { width, height } = field;
   const size = Math.max(28, width * percent / 100);
   const dx = width - size;
@@ -37,7 +40,7 @@ function avoidTrainer(position: Position, percent: number, field: FieldSize): Po
 
   // trainer.svg is 56 x 96, centered at 74% of the field height (feet).
   // Its visible pixels span x=9..47 and y=3..91. Leave a small gap.
-  const unit = width * 0.14 / 56;
+  const unit = width * avatarWidth / 56;
   const left = width / 2 - 19 * unit - size - 3;
   const right = width / 2 + 19 * unit + 3;
   const above = height * 0.74 - 93 * unit - size - 3;
@@ -73,7 +76,8 @@ const backgrounds = [
   { file: "sakura.svg", name: "Sakura grove" },
 ];
 
-export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onFormation }: Props) {
+export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, onResize }: Props) {
+  const avatarWidth = 0.14 * avatarSize / 100;
   const [shadows, setShadows] = useState(true);
   const [scene, setScene] = useState(0);
   const background = backgrounds[scene];
@@ -87,7 +91,7 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onF
     setExporting(true);
     setExportError(false);
     try {
-      await exportPortrait(portrait.current, background.file, shadows, menu.selectedName);
+      await exportPortrait(portrait.current, background.file, shadows, menu.selectedName, avatarWidth);
     } catch {
       setExportError(true);
     } finally {
@@ -107,7 +111,7 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onF
     return () => observer.disconnect();
   }, []);
   const drag = useRef<{ id: number; start: Position; origin: Position } | null>(null);
-  const layout = arrange(team, catalog, formation, fieldSize);
+  const layout = arrange(team, catalog, formation, fieldSize, avatarWidth);
 
   return (
     <div className="roster">
@@ -119,6 +123,7 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onF
             <span>{team.filter(Boolean).length} / {team.length}</span>
           </div>
           <div className="portrait-controls">
+            <AvatarSize value={avatarSize} onChange={onResize} />
             <button className="shadow-toggle" role="switch" aria-checked={shadows}
               onClick={() => setShadows(value => !value)}>
               Shadows
@@ -135,7 +140,8 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onF
         </div>
       </div>
       <div ref={portrait} className="portrait" data-preset={!!formation} data-shadows={shadows} role="group" aria-label="Team portrait"
-        style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")` }}>
+        style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")`,
+          ["--avatar-width" as string]: avatarWidth * 100 + "%" }}>
         {!hasMembers && (
           <button type="button" className="landing-button portrait-start" onClick={onStart}>
             <span aria-hidden="true">+</span> Pick your first Pokémon
@@ -144,12 +150,12 @@ export function TeamPanel({ team, catalog, onMove, menu, onStart, formation, onF
         {team.map((pokemon, idx) => {
           if (!pokemon) return null;
           const { width, position, airborne } = layout[idx]!;
-          const { x, y } = avoidTrainer(portraitPosition(idx, position), width, fieldSize);
+          const { x, y } = avoidTrainer(portraitPosition(idx, position), width, fieldSize, avatarWidth);
           const move = (next: Position) => onMove(team.map((member, slot) => {
             const sprite = layout[slot];
             if (!member || !sprite) return null;
             const snapshot = formation ? { ...member, position: sprite.position, scale: sprite.width, airborne: sprite.airborne } : member;
-            return slot === idx ? { ...snapshot, position: avoidTrainer(next, width, fieldSize) } : snapshot;
+            return slot === idx ? { ...snapshot, position: avoidTrainer(next, width, fieldSize, avatarWidth) } : snapshot;
           }));
           // Subtract the same fraction of the sprite so 100% lands flush with the edge.
           return (
