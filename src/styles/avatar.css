@@ -1,0 +1,105 @@
+.avatar-editor {
+  width: min(650px, 96vw); max-width: none; max-height: 94dvh; margin: auto; padding: 0;
+  background: #fff; color: var(--ink); border: 1px solid #c3cdd7; border-radius: 22px;
+  box-shadow: 0 24px 96px #12213250; font: 650 14px "Segoe UI", sans-serif;
+}
+.avatar-editor::backdrop { background: #132335a6; }
+.avatar-editor header, .avatar-editor footer {
+  display: flex; align-items: center; gap: 14px; padding: 14px 22px; background: white;
+}
+.avatar-editor header { justify-content: space-between; }
+.avatar-editor h2 { font: 800 22px "Segoe UI", sans-serif; letter-spacing: -.04em; }
+.avatar-editor header button { background: #eef2f6; border-radius: 50%; width: 34px; height: 34px; font-size: 22px; }
+.avatar-editor footer { justify-content: end; position: sticky; bottom: 0; border-top: 1px solid #e3e9ee; }
+.avatar-editor footer button { min-width: 86px; min-height: 40px; }
+.avatar-editor button:focus-visible { outline-color: #1683b1; }
+.avatar-body { display: grid; grid-template-columns: 40% 1fr; gap: 22px; padding: 0 22px 20px; }
+.avatar-preview { display: grid; grid-template-rows: 1fr auto; gap: 14px; }
+.trainer-stage {
+  display: flex; align-items: end; justify-content: center; min-height: 252px; position: relative;
+  border-radius: 16px; overflow: hidden; background-color: #d3f2ef;
+  background-image: linear-gradient(#60929815 1px,transparent 1px),linear-gradient(90deg,#60929815 1px,transparent 1px),
+    radial-gradient(ellipse at center,#ffffffaa,transparent 70%);
+  background-size: 20px 20px,20px 20px,100% 100%;
+}
+.trainer-stage > div { position: absolute; bottom: 3%; display: flex; align-items: end; }
+.trainer-stage .trainer-sprite { height: 90%; width: auto; background-color: transparent; }
+.trainer-stage::before {
+  content: ""; position: absolute; width: 62%; height: 8%; bottom: 4%; border-radius: 50%; background: #64989950;
+}
+.trainer-size { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.trainer-size output { text-align: right; }
+.trainer-size button { color: #17677a; text-decoration: underline; height: 32px; }
+.avatar-editor input[type=range] {
+  display: block; width: 100%; height: 30px; padding: 0; border: 0; box-shadow: none;
+  background: transparent; accent-color: #156e82; cursor: pointer;
+}
+.trainer-options { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.trainer-modes, .trainer-tabs, .trainer-choices, .trainer-swatches { display: flex; gap: 6px; }
+.trainer-modes { padding: 4px; border-radius: 12px; background: #edf1f5; }
+.trainer-modes button, .trainer-tabs button, .trainer-swatches button { flex: 1; min-height: 38px; border-radius: 9px; }
+.trainer-modes [aria-pressed=true] { background: var(--ink); color: white; }
+.trainer-tabs { border-bottom: 1px solid #d9e2eb; }
+.trainer-tabs button { border-bottom: 3px solid transparent; border-radius: 0; }
+.trainer-tabs [aria-pressed=true] { color: #14647a; border-color: #14647a; }
+.trainer-choices > div { flex: 1; min-width: 0; }
+.trainer-choices .filter-dropdown { margin-top: 5px; }
+.trainer-choices .filter-dropdown [role=listbox] { max-height: min(180px, 30dvh); }
+.avatar-editor footer .save-preset { margin-right: auto; color: #14647a; }
+.preset-list { display: grid; gap: 8px; padding: 4px; max-height: 240px; overflow-y: auto; }
+.preset-row { display: flex; align-items: center; gap: 6px; }
+.preset-choice {
+  flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; min-width: 0;
+  padding: 7px 12px; border: 1px solid #ccd7e0; border-radius: 12px; background: #f6f9fb;
+}
+.preset-choice[aria-pressed=true] { background: #e4f7f4; border-color: #197085; }
+.preset-choice[aria-pressed=true]::after { content: "✓"; margin-left: auto; color: #14647a; font-size: 18px; }
+.preset-choice .trainer-sprite { flex: none; height: 58px; width: 34px; }
+.preset-choice span, .preset-note { overflow-wrap: anywhere; }
+.preset-choice small, .preset-note { display: block; color: #465969; font-size: 13px; font-weight: 500; }
+.preset-choice small { margin-top: 3px; }
+.delete-preset { flex: none; display: grid; place-items: center; width: 36px; height: 40px; }
+.delete-preset:hover, .preset-note[role=alert] { color: #a3182e; }
+.preset-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.preset-form label { grid-column: 1/-1; }
+.preset-form input { width: 100%; background: #fff; border: 1px solid #a9bac8; box-shadow: none; }
+.design-trainer { color: #14647a; min-height: 40px; border: 1px dashed #7599ab; border-radius: 10px; }
+.trainer-swatches button {
+  display: flex; justify-content: center; align-items: center; gap: 6px; border: 1px solid #ccd7e0;
+}
+.trainer-swatches i { width: 19px; height: 19px; border: 1px solid #0002; border-radius: 50%; }
+.trainer-swatches [aria-pressed=true] { background: #e4f7f4; border-color: #197085; }
+.shoe-themes button {
+  width: 34px; height: 34px; margin: 7px 12px 2px 2px; border: 1px solid #0002; border-radius: 50%;
+}
+.shoe-themes [aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--ink); }
+.trainer-colors { display: grid; align-items: center; grid-template-columns: 44% 1fr; gap: 22px; padding: 4px; }
+.color-wheel {
+  aspect-ratio: 1; border-radius: 50%; touch-action: none; cursor: crosshair; position: relative;
+  background: radial-gradient(circle closest-side, white, #fff0), conic-gradient(red,yellow,lime,cyan,blue,magenta,red);
+}
+.color-wheel i {
+  position: absolute; transform: translate(-50%,-50%); width: 16px; height: 16px;
+  border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 1px #192536, 0 1px 5px #0005;
+}
+.eyedropper {
+  width: 100%; min-height: 40px; margin-bottom: 12px; background: #f6f9fb;
+  display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+  border-radius: 9px; padding: 6px; border: 1px solid #c8d5de;
+}
+@media (max-width: 600px) {
+  .avatar-body { grid-template-columns: 1fr; padding: 0 14px 12px; gap: 10px; }
+  .avatar-editor header, .avatar-editor footer { padding: 9px 14px; }
+  .avatar-editor h2 { font-size: 19px; }
+  .avatar-preview { grid-template-columns: 40% 1fr; grid-template-rows: auto; align-items: center; }
+  .trainer-stage { min-height: clamp(112px, 20dvh, 162px); }
+  .trainer-size { gap: 4px; }
+  .trainer-size input { grid-column: 1 / -1; }
+  .trainer-size button { text-align: left; }
+  .trainer-options { gap: 8px; }
+  .preset-list { max-height: 180px; }
+  .avatar-editor footer { gap: 6px; }
+  .avatar-editor footer button { min-width: 70px; }
+  .trainer-colors { grid-template-columns: min(42%, 132px) 1fr; gap: 14px; }
+  .trainer-swatches button { font-size: 13px; gap: 4px; }
+}

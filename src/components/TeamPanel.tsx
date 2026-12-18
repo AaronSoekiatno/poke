@@ -6,7 +6,9 @@ import { backgrounds } from "../services/teamLink";
 import { SharePortrait } from "./SharePortrait";
 import { arrange, type Formation } from "../services/formations";
 import { FormationCarousel } from "./FormationCarousel";
-import { AvatarSize } from "./AvatarSize";
+import { AvatarEditor } from "./AvatarEditor";
+import { TrainerSprite } from "./TrainerSprite";
+import type { Trainer } from "../services/trainer";
 
 interface Props extends MenuControls {
   initialScene?: number;
@@ -16,7 +18,8 @@ interface Props extends MenuControls {
   onMove: (team: Team) => void;
   formation: Formation | null;
   avatarSize: number;
-  onResize: (size: number) => void;
+  trainer?: Trainer;
+  onAvatar: (size: number, trainer?: Trainer) => void;
   onFormation: (next: Formation) => void;
   menu: TeamMenuProps;
   onStart: () => void;
@@ -74,7 +77,7 @@ const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 };
 
-export function TeamPanel({ initialScene, initialShadows, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, onResize }: Props) {
+export function TeamPanel({ initialScene, initialShadows, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
   const avatarWidth = 0.14 * avatarSize / 100;
   const [shadows, setShadows] = useState(initialShadows ?? true);
   const [scene, setScene] = useState(initialScene ?? 0);
@@ -83,7 +86,7 @@ export function TeamPanel({ initialScene, initialShadows, menuState, setMenuStat
   const hasMembers = team.some(Boolean);
 
   function renderFile() {
-    return portraitFile(portrait.current!, background.file, shadows, menu.selectedName, avatarWidth);
+    return portraitFile(portrait.current!, background.file, shadows, menu.selectedName, avatarWidth, trainer);
   }
 
   const [fieldSize, setFieldSize] = useState({ width: 0, height: 0 });
@@ -115,6 +118,7 @@ export function TeamPanel({ initialScene, initialShadows, menuState, setMenuStat
       <div ref={portrait} className="portrait" data-preset={!!formation} data-shadows={shadows} role="group" aria-label="Team portrait"
         style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")`,
           ["--avatar-width" as string]: avatarWidth * 100 + "%" }}>
+        <TrainerSprite trainer={trainer} />
         {!hasMembers && (
           <button type="button" className="landing-button portrait-start" onClick={onStart}>
             <span aria-hidden="true">+</span> Pick your first Pokémon
@@ -185,7 +189,7 @@ export function TeamPanel({ initialScene, initialShadows, menuState, setMenuStat
             onClick={() => setShadows(value => !value)}>
             Shadows
           </button>
-          <AvatarSize value={avatarSize} onChange={onResize} />
+          <AvatarEditor size={avatarSize} trainer={trainer} onApply={onAvatar} />
         </div>
       </div>
       {hasMembers && (
@@ -194,7 +198,7 @@ export function TeamPanel({ initialScene, initialShadows, menuState, setMenuStat
             onClick={() => menu.selectedName ? menu.saveTeam() : setMenuState("save")}>
             {menu.isSaved && !menu.dirty ? "Saved" : "Save team"}
           </button>
-          <SharePortrait snapshot={{ name: menu.selectedName, team, formation, avatarSize, scene, shadows }} renderFile={renderFile} />
+          <SharePortrait snapshot={{ name: menu.selectedName, team, formation, avatarSize, scene, shadows, trainer }} renderFile={renderFile} />
         </div>
       )}
     </div>

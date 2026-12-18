@@ -1,5 +1,6 @@
 import type { DexEntry, Team } from "../types";
 import { names, type Formation } from "./formations";
+import { isTrainer, type Trainer } from "./trainer";
 
 export const backgrounds = [
   { file: "field.svg", name: "Meadow" },
@@ -12,12 +13,13 @@ export interface SharedTeam {
   team: Team;
   formation: Formation | null;
   avatarSize: number;
+  trainer?: Trainer;
   scene: number;
   shadows: boolean;
 }
 
 // Versioned snapshot. Only species IDs are shared, never saved artwork URLs.
-export function teamLink({ name, team, formation, avatarSize, scene, shadows }: SharedTeam) {
+export function teamLink({ name, team, formation, avatarSize, scene, shadows, trainer }: SharedTeam) {
   const slots = team.map(member => {
     if (!member) return null;
     if (formation || !member.position) return [member.id];
@@ -25,7 +27,7 @@ export function teamLink({ name, team, formation, avatarSize, scene, shadows }: 
     return [member.id, +x.toFixed(3), +y.toFixed(3), member.scale ?? null, !!member.airborne];
   });
   const data = [1, Array.from(name).slice(0, 80).join(""), slots, formation ? names.indexOf(formation.name) : -1,
-    formation?.variant ?? 0, avatarSize, scene, shadows];
+    formation?.variant ?? 0, avatarSize, scene, shadows, ...(trainer ? [trainer] : [])];
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const encoded = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
   return location.origin + location.pathname + "#team=" + encoded;
@@ -40,7 +42,8 @@ export function readTeamLink(hash: string, catalog: DexEntry[]): SharedTeam | nu
   try {
     const raw = atob(hash.slice(6).replaceAll("-", "+").replaceAll("_", "/"));
     const json = new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
-    const [version, name, slots, preset, variant, avatarSize, scene, shadows] = JSON.parse(json);
+    const [version, name, slots, preset, variant, avatarSize, scene, shadows, trainer] = JSON.parse(json);
+    if (trainer !== undefined && !isTrainer(trainer)) return null;
     if (version !== 1 || typeof name !== "string" || Array.from(name).length > 80 ||
       !Array.isArray(slots) || slots.length !== 6 || !integer(preset, -1, names.length - 1) ||
       !integer(variant, 0, 31) || !integer(avatarSize, 50, 100) ||
@@ -68,7 +71,7 @@ export function readTeamLink(hash: string, catalog: DexEntry[]): SharedTeam | nu
     }
     if (!seen.size) return null;
     const formation = preset === -1 ? null : { name: names[preset], variant };
-    return { name, team, formation, avatarSize, scene, shadows };
+    return { name, team, formation, avatarSize, scene, shadows, trainer };
   } catch {
     return null;
   }

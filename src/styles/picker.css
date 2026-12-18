@@ -61,6 +61,6 @@
   .filters { grid-template-columns: 2fr 3fr; }
   .filters input { grid-column: 1/-1; }
   .pokemon-choices { max-height: 48svh; min-height: min(224px,48svh); }
-  .filter-dropdown [role=listbox] { min-width: 130px; }
-  .filter-dropdown:last-child [role=listbox] { right: 0; min-width: 170px; }
+  .filters .filter-dropdown [role=listbox] { min-width: 130px; }
+  .filters .filter-dropdown:last-child [role=listbox] { right: 0; min-width: 170px; }
 }

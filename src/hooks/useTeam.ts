@@ -3,11 +3,13 @@ import { loadTeams, storeTeams } from "../services/teamStorage";
 import type { Pokemon, SavedTeam, Team } from "../types";
 import { names, smart, type Formation } from "../services/formations";
 import type { SharedTeam } from "../services/teamLink";
+import { isTrainer, type Trainer } from "../services/trainer";
 
 export function useTeam(initial?: SharedTeam) {
   const [team, setTeam] = useState<Team>(() => initial?.team ?? Array(6).fill(null));
   const [formation, setFormation] = useState<Formation | null>(initial ? initial.formation : smart);
   const [avatarSize, setAvatarSize] = useState(initial?.avatarSize ?? 90);
+  const [trainer, setTrainer] = useState(initial?.trainer);
   const [savedTeams, setSavedTeams] = useState<SavedTeam[]>(loadTeams);
   const [selectedName, setSelectedName] = useState(() => {
     const name = initial?.name.trim() ?? "";
@@ -33,8 +35,9 @@ export function useTeam(initial?: SharedTeam) {
     setDirty(true);
   }
 
-  function resizeAvatar(size: number) {
-    if (size === avatarSize) return;
+  function applyAvatar(size: number, next?: Trainer) {
+    if (size === avatarSize && trainer === next) return;
+    setTrainer(next);
     setAvatarSize(size);
     setDirty(true);
   }
@@ -67,6 +70,7 @@ export function useTeam(initial?: SharedTeam) {
       return member;
     }) ?? Array(6).fill(null);
     setTeam(members);
+    setTrainer(isTrainer(selected?.trainer) ? selected.trainer : undefined);
     const size = selected?.avatarSize;
     setAvatarSize(typeof size === "number" && Number.isInteger(size) && size >= 50 && size <= 150
       ? Math.min(size, 100) : 90);
@@ -116,6 +120,7 @@ export function useTeam(initial?: SharedTeam) {
     const record = {
       name, team, formation: teamIds.size ? formation ?? undefined : undefined,
       avatarSize: avatarSize === 90 ? undefined : avatarSize,
+      trainer,
     };
     const next = isSaved
       ? savedTeams.map(saved => saved.name === selectedName ? record : saved)
@@ -135,7 +140,7 @@ export function useTeam(initial?: SharedTeam) {
   }
 
   return {
-    team, teamIds, place, move, formation, selectFormation, avatarSize, resizeAvatar, storageError, shared,
+    team, teamIds, place, move, formation, selectFormation, avatarSize, trainer, applyAvatar, storageError, shared,
     menu: { selectedName, savedTeams, dirty, isSaved, nameError, newTeam, renameTeam, saveTeam, loadTeam, deleteTeam },
   };
 }

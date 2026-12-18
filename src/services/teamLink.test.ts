@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { readTeamLink, teamLink, type SharedTeam } from "./teamLink";
+import { starter } from "./trainer";
 
 const catalog = [{ id: 25, name: "Pikachu", imageUrl: "/trusted.png", types: ["electric"], generation: 1, heightDm: 4 }];
 const snapshot: SharedTeam = {
@@ -28,4 +29,10 @@ test("rejects invalid, duplicate or unknown team members and out-of-range settin
   expect(roundTrip({ ...snapshot, team: Array(6).fill(snapshot.team[1]) })).toBeNull();
   expect(roundTrip({ ...snapshot, scene: 20 })).toBeNull();
   expect(roundTrip({ ...snapshot, avatarSize: 101 })).toBeNull();
+});
+
+test("includes a custom trainer and rejects unsupported color values", () => {
+  const trainer = { ...starter, hat: false, hair: "#cc8822" };
+  expect(roundTrip({ ...snapshot, trainer })?.trainer).toEqual(trainer);
+  expect(roundTrip({ ...snapshot, trainer: { ...trainer, hair: "url(#gradient)" } })).toBeNull();
 });

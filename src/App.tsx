@@ -78,7 +78,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
                 initialScene={initial?.scene} initialShadows={initial?.shadows}
                 menuState={menuState} setMenuState={setMenuState}
                 formation={lineup.formation} onFormation={lineup.selectFormation}
-                avatarSize={lineup.avatarSize} onResize={lineup.resizeAvatar}
+                avatarSize={lineup.avatarSize} trainer={lineup.trainer} onAvatar={lineup.applyAvatar}
                 onStart={() => openPicker(0)} />
               {lineup.storageError && <p role="alert">{lineup.storageError}</p>}
             </section>

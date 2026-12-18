@@ -1,3 +1,5 @@
+import { trainerLayers, type Trainer } from "./trainer";
+
 async function loadImage(url: string) {
   const image = new Image();
   image.crossOrigin = "anonymous";
@@ -6,7 +8,7 @@ async function loadImage(url: string) {
   return image;
 }
 
-export async function portraitFile(field: HTMLElement, scene: string, shadows: boolean, name: string, avatarWidth: number) {
+export async function portraitFile(field: HTMLElement, scene: string, shadows: boolean, name: string, avatarWidth: number, custom?: Trainer) {
   const width = field.clientWidth;
   const height = field.clientHeight;
   const bounds = field.getBoundingClientRect();
@@ -28,7 +30,7 @@ export async function portraitFile(field: HTMLElement, scene: string, shadows: b
   const base = import.meta.env.BASE_URL;
   const [background, trainer, ...images] = await Promise.all([
     loadImage(base + scene),
-    loadImage(base + "trainer.svg"),
+    custom ? null : loadImage(base + "trainer.svg"),
     ...sprites.map(sprite => loadImage(sprite.url)),
   ]);
   const canvas = document.createElement("canvas");
@@ -53,7 +55,19 @@ export async function portraitFile(field: HTMLElement, scene: string, shadows: b
   const trainerHeight = trainerWidth * 96 / 56;
   const trainerTop = height * 0.74 - trainerHeight;
   shadow(width / 2, trainerTop + trainerHeight * 0.94, trainerWidth * 0.47, trainerHeight * 0.052);
-  context.drawImage(trainer, (width - trainerWidth) / 2, trainerTop, trainerWidth, trainerHeight);
+  const trainerLeft = (width - trainerWidth) / 2;
+  if (custom) {
+    context.save();
+    context.translate(trainerLeft, trainerTop);
+    context.scale(trainerWidth / 56, trainerHeight / 96);
+    for (const { fill, d } of trainerLayers(custom)) {
+      context.fillStyle = fill;
+      context.fill(new Path2D(d));
+    }
+    context.restore();
+  } else if (trainer) {
+    context.drawImage(trainer, trainerLeft, trainerTop, trainerWidth, trainerHeight);
+  }
 
   sprites.forEach((sprite, i) => {
     const image = images[i];

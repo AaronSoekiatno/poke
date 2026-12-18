@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-export function FilterDropdown({ label, options, value, onChange }: {
+export function FilterDropdown<Value extends string>({ label, options, value, onChange }: {
   label: string;
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (value: string) => void;
+  options: { value: Value; label: string }[];
+  value: Value;
+  onChange: (value: Value) => void;
 }) {
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
@@ -44,7 +44,7 @@ export function FilterDropdown({ label, options, value, onChange }: {
 
   return (
     <div className="filter-dropdown">
-      <button role="combobox" aria-label={label} aria-expanded={expanded}
+      <button type="button" role="combobox" aria-label={label} aria-expanded={expanded}
         aria-controls={id} aria-activedescendant={expanded ? `${id}-${active}` : undefined}
         onClick={() => setActive(expanded ? null : selected)}
         onBlur={() => setActive(null)} onKeyDown={handleKey}>
