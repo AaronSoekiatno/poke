@@ -2,12 +2,42 @@ import React from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import App from "./App";
+import { teamLink } from "./services/teamLink";
 
 const saved = { name: "Kanto", team: Array(6).fill(null) };
 
 function openTeamMenu() {
   fireEvent.click(within(document.querySelector(".save-menu h2")!).getByRole("button"));
 }
+
+test("a shared team with a matching name opens as a separate copy and can be cleared", async () => {
+  const original = JSON.stringify([saved]);
+  localStorage.setItem("pokemonTeams", original);
+  const member = { id: 25, name: "pikachu", imageUrl: "/pikachu.png" };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ ...member, generation: 1, types: ["electric"] }]
+  }));
+  history.replaceState(null, "", teamLink({
+    name: saved.name, team: [member, null, null, null, null, null],
+    formation: { name: "Leader", variant: 3 }, scene: 1, shadows: false, avatarSize: 85,
+  }));
+  try {
+    render(<App />);
+    expect(await screen.findByLabelText("Slot 1, Pikachu")).toBeVisible();
+    expect(screen.getByText("Leader")).toBeVisible();
+    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(screen.getByLabelText("Team portrait").style.backgroundImage).toContain("stadium.svg");
+    fireEvent.click(screen.getByRole("button", { name: "Save team" }));
+    expect(screen.getByLabelText("Team name")).toHaveValue("");
+    fireEvent.click(screen.getByLabelText("Cancel"));
+    fireEvent.click(screen.getByRole("button", { name: "Build your own team" }));
+    expect(screen.getAllByLabelText(/^Slot \d, empty$/)).toHaveLength(6);
+    expect(localStorage.getItem("pokemonTeams")).toBe(original);
+    expect(location.hash).toBe("");
+  } finally {
+    history.replaceState(null, "", "/");
+  }
+});
 
 function chooseTeamAction(name: string) {
   openTeamMenu();
@@ -179,7 +209,7 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   expect(screen.getAllByLabelText(/^Slot \d, empty$/)).toHaveLength(6);
   expect(screen.getByText("Untitled Team")).toBeVisible();
   expect(screen.queryByLabelText(/^Move /)).toBeNull();
-  expect(screen.queryByText("Download portrait")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
 });
 
 test("deletion selects the next saved team or the previous one at the end", async () => {
@@ -263,7 +293,7 @@ test("navigates the six device slots and mirrors edits in the portrait", async (
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
-test("starts a team from the portrait and enables downloads after picking", async () => {
+test("starts a team from the portrait and offers sharing and saving after picking", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
     ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
   }));
@@ -271,7 +301,8 @@ test("starts a team from the portrait and enables downloads after picking", asyn
   fireEvent.click(screen.getByRole("button", { name: "Pick your first Pokémon" }));
   fireEvent.click(await screen.findByRole("button", { name: /Pikachu electric/i }));
   expect(screen.getByRole("button", { name: "Slot 1, Pikachu" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Download portrait" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Download portrait" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Share" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Save team" }));
   fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "First team" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Team" }));

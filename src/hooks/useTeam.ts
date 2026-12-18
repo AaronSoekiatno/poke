@@ -2,13 +2,18 @@ import { useState } from "react";
 import { loadTeams, storeTeams } from "../services/teamStorage";
 import type { Pokemon, SavedTeam, Team } from "../types";
 import { names, smart, type Formation } from "../services/formations";
+import type { SharedTeam } from "../services/teamLink";
 
-export function useTeam() {
-  const [team, setTeam] = useState<Team>(Array(6).fill(null));
-  const [formation, setFormation] = useState<Formation | null>(smart);
-  const [avatarSize, setAvatarSize] = useState(90);
+export function useTeam(initial?: SharedTeam) {
+  const [team, setTeam] = useState<Team>(() => initial?.team ?? Array(6).fill(null));
+  const [formation, setFormation] = useState<Formation | null>(initial ? initial.formation : smart);
+  const [avatarSize, setAvatarSize] = useState(initial?.avatarSize ?? 90);
   const [savedTeams, setSavedTeams] = useState<SavedTeam[]>(loadTeams);
-  const [selectedName, setSelectedName] = useState("");
+  const [selectedName, setSelectedName] = useState(() => {
+    const name = initial?.name.trim() ?? "";
+    return savedTeams.some(t => t.name.toLowerCase() === name.toLowerCase()) ? "" : name;
+  });
+  const [shared, setShared] = useState(!!initial);
   const [dirty, setDirty] = useState(false);
   const isSaved = savedTeams.some(saved => saved.name === selectedName);
   const [storageError, setStorageError] = useState("");
@@ -53,6 +58,7 @@ export function useTeam() {
   }
 
   function displayTeam(selected?: SavedTeam) {
+    setShared(false);
     // Keep the first occurrence in older saves that allowed duplicates.
     const seen = new Set<number>();
     const members = selected?.team.map(member => {
@@ -115,6 +121,7 @@ export function useTeam() {
       ? savedTeams.map(saved => saved.name === selectedName ? record : saved)
       : [...savedTeams, record];
     if (!persist(next)) return false;
+    setShared(false);
     setSelectedName(name);
     setDirty(false);
     return true;
@@ -128,7 +135,7 @@ export function useTeam() {
   }
 
   return {
-    team, teamIds, place, move, formation, selectFormation, avatarSize, resizeAvatar, storageError,
+    team, teamIds, place, move, formation, selectFormation, avatarSize, resizeAvatar, storageError, shared,
     menu: { selectedName, savedTeams, dirty, isSaved, nameError, newTeam, renameTeam, saveTeam, loadTeam, deleteTeam },
   };
 }

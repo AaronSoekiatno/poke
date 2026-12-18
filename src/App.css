@@ -120,7 +120,6 @@ button:enabled:active { transform: translateY(2px); }
   gap: 10px;
   margin-top: 16px;
 }
-.portrait-actions p { flex-basis: 100%; color: #a3182e; }
 .reader {
   background: var(--red);
   border: 3px solid var(--rim);
@@ -428,4 +427,20 @@ input::placeholder { color: #586568; }
   .portrait[data-preset=true] .member {
     transition: left .35s ease, top .35s ease, transform .35s ease, width .35s ease;
   }
+}
+
+.share-action { display: flex; align-items: center; gap: 7px; background: #b8ece6; }
+.build-intro h1 { overflow-wrap: anywhere; }
+.build-intro button { margin-top: 14px; }
+.share-dialog header, .share-dialog div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.share-dialog header { justify-content: space-between; }
+.share-dialog header button { background: transparent; box-shadow: none; font-size: 24px; padding: 0 10px; }
+.share-dialog p { margin-top: 12px; line-height: 1.4; }
+.share-dialog input { width: 100%; margin: 12px 0; font: 14px monospace; }
+.share-dialog h3 { border-top: 1px solid #b8c3ce; margin: 20px 0 10px; padding-top: 14px; font-weight: 750; }
+.share-dialog button { margin: 0; font-size: 14px; }
+.share-dialog div button:not(:first-child) { background: #fff; }
+.share-dialog [role=status]:empty { margin: 0; }
+@container (max-width: 410px) {
+  .portrait-actions > button { flex: 1; justify-content: center; }
 }

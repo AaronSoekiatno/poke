@@ -6,7 +6,7 @@ async function loadImage(url: string) {
   return image;
 }
 
-export async function exportPortrait(field: HTMLElement, scene: string, shadows: boolean, name: string, avatarWidth: number) {
+export async function portraitFile(field: HTMLElement, scene: string, shadows: boolean, name: string, avatarWidth: number) {
   const width = field.clientWidth;
   const height = field.clientHeight;
   const bounds = field.getBoundingClientRect();
@@ -66,12 +66,40 @@ export async function exportPortrait(field: HTMLElement, scene: string, shadows:
     context.drawImage(image, center - drawWidth / 2, bottom - drawHeight, drawWidth, drawHeight);
   });
 
+  // Paint last in output pixels so even a corner sprite stays behind the wordmark.
+  context.resetTransform();
+  context.font = '900 28px "Courier New", monospace';
+  context.textAlign = "right";
+  context.lineJoin = "round";
+  context.lineWidth = 6;
+  context.strokeStyle = "#202a3b";
+  const right = canvas.width - 22;
+  const baseline = canvas.height - 25;
+  const suffix = "poké";
+  const split = right - context.measureText(suffix).width;
+  context.strokeText("ratemy" + suffix, right, baseline);
+  context.fillStyle = "#fff8dc";
+  context.fillText("ratemy", split, baseline);
+  context.fillStyle = "#ffda53";
+  context.fillText(suffix, right, baseline);
+  const creditRight = right - context.measureText("ratemy" + suffix).width - 11;
+  context.font = 'bold 20px "Segoe UI", sans-serif';
+  context.lineWidth = 5;
+  context.fillStyle = "#fff8dc";
+  context.strokeText("Graphic from", creditRight, baseline);
+  context.fillText("Graphic from", creditRight, baseline);
+
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("Could not encode the portrait.");
-  const url = URL.createObjectURL(blob);
+  const filename = name.replace(/[<>:"/\\|?*]/g, "-").trim() || "My Pokémon team";
+  return new File([blob], filename + ".png", { type: "image/png" });
+}
+
+export function downloadPortrait(file: File) {
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${name.replace(/[<>:"/\\|?*]/g, "-").trim() || "My Pokémon team"}.png`;
+  link.download = file.name;
   document.body.appendChild(link);
   link.click();
   link.remove();

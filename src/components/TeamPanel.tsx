@@ -1,12 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DexEntry, Position, Team } from "../types";
 import { TeamMenu, type MenuControls, type TeamMenuProps } from "./TeamMenu";
-import { exportPortrait } from "../services/exportPortrait";
+import { portraitFile } from "../services/exportPortrait";
+import { backgrounds } from "../services/teamLink";
+import { SharePortrait } from "./SharePortrait";
 import { arrange, type Formation } from "../services/formations";
 import { FormationCarousel } from "./FormationCarousel";
 import { AvatarSize } from "./AvatarSize";
 
 interface Props extends MenuControls {
+  initialScene?: number;
+  initialShadows?: boolean;
   team: Team;
   catalog: DexEntry[] | null;
   onMove: (team: Team) => void;
@@ -70,34 +74,18 @@ const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 };
 
-const backgrounds = [
-  { file: "field.svg", name: "Meadow" },
-  { file: "stadium.svg", name: "Tournament stadium" },
-  { file: "sakura.svg", name: "Sakura grove" },
-];
-
-export function TeamPanel({ menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, onResize }: Props) {
+export function TeamPanel({ initialScene, initialShadows, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, onResize }: Props) {
   const avatarWidth = 0.14 * avatarSize / 100;
-  const [shadows, setShadows] = useState(true);
-  const [scene, setScene] = useState(0);
+  const [shadows, setShadows] = useState(initialShadows ?? true);
+  const [scene, setScene] = useState(initialScene ?? 0);
   const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState(false);
   const hasMembers = team.some(Boolean);
 
-  async function download() {
-    if (!portrait.current || exporting) return;
-    setExporting(true);
-    setExportError(false);
-    try {
-      await exportPortrait(portrait.current, background.file, shadows, menu.selectedName, avatarWidth);
-    } catch {
-      setExportError(true);
-    } finally {
-      setExporting(false);
-    }
+  function renderFile() {
+    return portraitFile(portrait.current!, background.file, shadows, menu.selectedName, avatarWidth);
   }
+
   const [fieldSize, setFieldSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const field = portrait.current!;
@@ -206,10 +194,7 @@ export function TeamPanel({ menuState, setMenuState, team, catalog, onMove, menu
             onClick={() => menu.selectedName ? menu.saveTeam() : setMenuState("save")}>
             {menu.isSaved && !menu.dirty ? "Saved" : "Save team"}
           </button>
-          <button type="button" className="landing-button" disabled={exporting} onClick={download}>
-            {exporting ? "Preparing PNG…" : "Download portrait"}
-          </button>
-          {exportError && <p role="alert">Couldn’t download the portrait. Check that the artwork has loaded and try again.</p>}
+          <SharePortrait snapshot={{ name: menu.selectedName, team, formation, avatarSize, scene, shadows }} renderFile={renderFile} />
         </div>
       )}
     </div>
