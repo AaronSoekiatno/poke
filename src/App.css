@@ -39,13 +39,14 @@ body {
   letter-spacing: -.055em;
 }
 .brand img { width: 38px; height: 38px; }
-.teams-link {
-  margin-left: auto; margin-right: 22px; min-height: 40px;
+.site-nav { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+.site-nav button {
+  min-height: 40px;
   color: white; font-size: 14px; font-weight: 650;
 }
 .brand span span { color: #ffda53; }
 .brand:focus-visible { outline: 3px solid #ffcf35; outline-offset: 4px; }
-.guide-button, .guide button {
+.guide button {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -56,7 +57,6 @@ body {
   border-radius: 9px;
   font-size: 14px; font-weight: 650;
 }
-.guide-button span:first-child { color: #ffda53; border: 2px solid; border-radius: 50%; width: 20px; line-height: 16px; }
 .guide {
   margin: auto;
   width: min(420px, 92vw);
@@ -69,8 +69,6 @@ body {
 }
 .guide::backdrop { background: #101826ad; }
 .guide h2 { font-size: 24px; font-weight: 800; }
-.guide ol { list-style: decimal; padding-left: 1.4em; margin: 14px 0 22px; }
-.guide li + li { margin-top: 12px; }
 .guide button { margin-left: auto; background: #ffda53; color: var(--ink); border-color: var(--ink); }
 button, select { cursor: pointer; }
 button:disabled { cursor: default; opacity: .65; }
@@ -360,10 +358,9 @@ input::placeholder { color: #586568; }
   .site-bar { min-height: 62px; flex-wrap: wrap; gap: 6px 10px; padding: 8px 0; }
   .brand { font-size: clamp(22px,6.5vw,30px); gap: 6px; }
   .brand img { width: 32px; height: 32px; }
-  .teams-link { margin-right: 2px; font-size: 12px; }
-  .guide-button { font-size: 12px; padding: 9px 6px; }
+  .site-nav { gap: 14px; }
+  .site-nav button { font-size: 12px; }
   .build-intro p { font-size: 14px; }
-  .guide-button span:first-child { display: none; }
   .team-grid { padding: 6px; gap: 4px; }
   .slot-name { font-size: 10px; }
   .progress { gap: 3px; }
@@ -373,9 +370,6 @@ input::placeholder { color: #586568; }
 }
 
 @media (max-width: 380px) {
-  .guide-button .guide-label { display: none; }
-  .guide-button span:first-child { display: block; }
-  .guide-button { padding: 8px; }
   .brand { font-size: 20px; gap: 4px; }
 }
 .formations {

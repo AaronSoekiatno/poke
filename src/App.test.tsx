@@ -309,7 +309,7 @@ test("starts a team from the portrait and offers sharing and saving after pickin
   fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
   expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
   expect(JSON.parse(localStorage.getItem("pokemonTeams")!)[0].name).toBe("First team");
-  fireEvent.click(screen.getByRole("button", { name: "My Teams" }));
+  openTeamMenu();
   expect(screen.getByRole("button", { name: "First team", current: true })).toBeVisible();
 });
 

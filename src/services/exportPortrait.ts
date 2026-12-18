@@ -100,8 +100,8 @@ export async function portraitFile(field: HTMLElement, scene: string, shadows: b
   context.font = 'bold 20px "Segoe UI", sans-serif';
   context.lineWidth = 5;
   context.fillStyle = "#fff8dc";
-  context.strokeText("Graphic from", creditRight, baseline);
-  context.fillText("Graphic from", creditRight, baseline);
+  context.strokeText("made on", creditRight, baseline);
+  context.fillText("made on", creditRight, baseline);
 
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("Could not encode the portrait.");

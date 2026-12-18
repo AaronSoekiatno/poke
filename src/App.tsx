@@ -61,7 +61,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
 
   return (
     <>
-      <SiteHeader onTeams={() => setMenuState("open")} editing={menuState === "save" || menuState === "rename"} />
+      <SiteHeader />
       <main className="landing">
         <section id="build" aria-labelledby="build-title">
           <div className="build-intro">
