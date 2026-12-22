@@ -29,7 +29,7 @@ export function Publish({ snapshot, signedIn, onPublished }: {
     <button className="landing-button" type="button" aria-expanded={open} disabled={busy}
       onClick={() => { setName(snapshot.name); setOpen(!open); setError(""); }}>Publish team</button>
     {open && <div className="publish-box">
-      {!configured ? <p>Publishing is unavailable in demo mode.</p> :
+      {!configured ? <p>Publishing is currently unavailable.</p> :
         !complete ? <p>Choose six different Pokémon to publish your team.</p> :
         !signedIn ? <p>Sign in with Google to publish. Save your team before leaving this page.</p> :
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>

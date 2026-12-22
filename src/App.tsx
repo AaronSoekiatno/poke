@@ -1,7 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { Profile } from "./components/Profile";
 import { configured } from "./services/ranking";
-import { Rank, LiveRank } from "./components/Rank";
+import { Rank } from "./components/Rank";
 import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
@@ -84,15 +84,15 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
           <p role="status">Loading teams...</p>}
       </main>}
       {dex.list && visitedRank && <main className="landing rank" hidden={page !== "rank"}>
-        {!configured ? <Rank catalog={dex.list} /> :
-          user ? <LiveRank key={user.id} catalog={dex.list} /> : <p>Waiting for a voting session...</p>}
+        {!configured ? <p role="status">Ranking is currently unavailable.</p> :
+          user ? <Rank key={user.id} catalog={dex.list} /> : <p>Waiting for a voting session...</p>}
       </main>}
       {dex.list && page === "profile" && <main className="landing">
         {signedIn && user ? <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
           name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Trainer profile"} /> :
           <div className="build-intro"><h1>Trainer profile</h1>
             <p>{configured ? "Sign in with Google to see your published teams and rankings." :
-              "Profiles are unavailable in demo mode."}</p></div>}
+              "Profiles are currently unavailable."}</p></div>}
       </main>}
       <main className="landing" hidden={page !== "customize"}>
         <section id="build" aria-labelledby="build-title">

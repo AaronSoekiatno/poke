@@ -29,6 +29,10 @@ export function unpublish(id: string) {
   return rpc<void>("unpublish_team", { p_team: id });
 }
 
+export function dailyVoteCount() {
+  return rpc<number>("daily_vote_count", { p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+}
+
 export async function myTeams(catalog: DexEntry[]) {
   const rows = await rpc<(RecordData & Stats)[]>("my_ranked_teams");
   return rows.map(row => ({ ...row, ...decode(row, catalog) }));

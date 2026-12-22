@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { demoRounds } from "../services/demoRanking";
+import { DailyGoal, useDailyVotes } from "./DailyGoal";
 import { playHandheld } from "../services/handheldAudio";
 import { thumbnailUrl } from "../services/thumbnail";
 import type { DexEntry } from "../types";
@@ -7,31 +7,15 @@ import { PublishedPortrait } from "./PublishedPortrait";
 import { nextMatch, vote } from "../services/ranking";
 import type { SharedTeam } from "../services/teamLink";
 
-export function Rank({ catalog }: { catalog: DexEntry[] }) {
-  const [rounds, setRounds] = useState(() => demoRounds(catalog));
-  const [index, setIndex] = useState(0);
-  const round = rounds[index];
-  const next = rounds[index + 1];
-  useEffect(() => {
-    if (next) preload(next.pair);
-  }, [next]);
-  if (!rounds.length) return <p role="alert">Sample teams unavailable.</p>;
-  if (!round) return <div className="build-intro">
-    <h1>All matchups complete</h1>
-    <button className="landing-button" onClick={() => { setRounds(demoRounds(catalog)); setIndex(0); }}>Play again</button>
-  </div>;
-  return <MatchView key={index} catalog={catalog} pair={round.pair} demo
-    submit={async side => ({ left: round.leftVotes + Number(side === 0), total: 100 })}
-    advance={() => setIndex(index + 1)} />;
-}
-
 function preload(pair: SharedTeam[]) {
   const sheets = new Set(pair.flatMap(entry => entry.team.flatMap(p => p ? [thumbnailUrl(p.id)] : [])));
   for (const url of sheets) new Image().src = url;
 }
 
 type Match = Awaited<ReturnType<typeof nextMatch>>;
-export function LiveRank({ catalog }: { catalog: DexEntry[] }) {
+export function Rank({ catalog }: { catalog: DexEntry[] }) {
+  const [lastVote, setLastVote] = useState<string>();
+  const count = useDailyVotes(lastVote);
   const [match, setMatch] = useState<Match>();
   const [failed, setFailed] = useState(false);
   const [request, setRequest] = useState<{ previous?: string }>({});
@@ -55,13 +39,15 @@ export function LiveRank({ catalog }: { catalog: DexEntry[] }) {
   }
   if (failed || match === null) return <div className="build-intro">
     <h1>{failed ? "Couldn’t load teams" : "No more matchups right now"}</h1>
+    <DailyGoal count={count} />
     {!failed && <p>Check back for new teams. Your own teams stay out of your voting pool.</p>}
     <button className="landing-button" onClick={() => load()}>Try again</button>
   </div>;
   if (!match) return <p role="status">Loading matchup...</p>;
-  return <MatchView key={match.id} pair={match.pair} catalog={catalog} advance={() => load(match.id)}
+  return <MatchView key={match.id} pair={match.pair} catalog={catalog} count={count} advance={() => load(match.id)}
     submit={async side => {
       const result = await vote(match, side);
+      setLastVote(match.id);
       upcoming.current = nextMatch(catalog, match.id).then(next => {
         if (next) preload(next.pair);
         return next;
@@ -71,8 +57,8 @@ export function LiveRank({ catalog }: { catalog: DexEntry[] }) {
 }
 
 type Result = { left: number; total: number };
-function MatchView({ pair, catalog, demo, submit, advance }: {
-  pair: SharedTeam[]; catalog: DexEntry[]; demo?: boolean;
+function MatchView({ pair, catalog, count, submit, advance }: {
+  pair: SharedTeam[]; catalog: DexEntry[]; count: number | null | undefined;
   submit: (side: number) => Promise<Result>; advance: () => void;
 }) {
   const [result, setResult] = useState<(Result & { side: number })>();
@@ -103,7 +89,8 @@ function MatchView({ pair, catalog, demo, submit, advance }: {
   return <>
     <div className="build-intro">
       <h1>Which team dynamic is better?</h1>
-      <p>{demo ? "Demo \u00b7 Sample teams and simulated results" : result ? result.total + (result.total === 1 ? " vote" : " votes") + " in this matchup" : "Choose a portrait to vote."}</p>
+      <p>{result ? result.total + (result.total === 1 ? " vote" : " votes") + " in this matchup" : "Choose a portrait to vote."}</p>
+      <DailyGoal count={count} />
     </div>
     <div className="rank-pair">
       {pair.map((entry, side) => {

@@ -3,12 +3,14 @@ import { expect, test, vi } from "vitest";
 import catalog from "../../public/pokemon.json";
 import { teamData } from "../services/teamLink";
 import { starter } from "../services/trainer";
-import { LiveRank } from "./Rank";
+import { Rank } from "./Rank";
 import { Profile } from "./Profile";
 import { Publish } from "./Publish";
 
-const rpc = vi.hoisted(() => vi.fn());
-vi.mock("../services/auth", () => ({ client: { rpc } }));
+const { rpc, daily } = vi.hoisted(() => ({ rpc: vi.fn(), daily: vi.fn() }));
+vi.mock("../services/auth", () => ({
+  client: { rpc: (name: string, args: unknown) => name === "daily_vote_count" ? daily(args) : rpc(name, args) },
+}));
 const dex = catalog.slice(0, 12).map(p => ({ ...p, imageUrl: "/local.png" }));
 const team = {
   name: "First", team: dex.slice(0, 6), scene: 2, avatarSize: 80, shadows: false,
@@ -34,23 +36,41 @@ test("publishing requires six members and sign-in, then sends the portrait witho
 });
 
 test("uses server totals in display order and only reveals them after a successful vote", async () => {
+  daily.mockReset().mockResolvedValueOnce({ data: 19 }).mockResolvedValue({ data: 20 });
   rpc.mockReset().mockResolvedValueOnce({ data: { id: "match", pair: [second, first] } })
     .mockResolvedValueOnce({ error: { message: "lost response" } })
     .mockResolvedValueOnce({ data: { team_a: "a", votes_a: 3, total: 4 } })
     .mockResolvedValueOnce({ data: null });
-  render(<LiveRank catalog={dex} />);
+  render(<Rank catalog={dex} />);
   const vote = await screen.findByLabelText("Vote for Second");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "19");
+  expect(daily).toHaveBeenCalledWith({ p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   fireEvent.click(vote);
   await screen.findByRole("alert");
+  expect(daily).toHaveBeenCalledOnce();
+  expect(screen.getByText("19 / 20")).toBeVisible();
   expect(screen.queryByText("Your choice")).toBeNull();
   expect(screen.queryByText(/%$/)).toBeNull();
   fireEvent.click(vote);
   await screen.findByText("Your choice");
+  expect(await screen.findByText("Goal reached!")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
   expect(rpc).toHaveBeenCalledWith("cast_vote", { p_matchup: "match", p_winner: "b" });
   expect(screen.getByText("25%").closest(".rank-card")).toHaveAttribute("data-picked","true");
   expect(screen.getByText("4 votes in this matchup")).toBeVisible();
   fireEvent.click(screen.getByText("Next matchup"));
   expect(await screen.findByText(/No more matchups/)).toBeVisible();
+  expect(screen.getByText("20 / 20")).toBeVisible();
+});
+
+test("a progress error leaves voting available and a later refresh restores today's count", async () => {
+  daily.mockReset().mockResolvedValueOnce({ error: { message: "offline" } }).mockResolvedValue({ data: 3 });
+  rpc.mockReset().mockResolvedValue({ data: { id: "match", pair: [first, second] } });
+  render(<Rank catalog={dex} />);
+  expect(await screen.findByText("Daily progress unavailable")).toBeVisible();
+  expect(screen.getByLabelText("Vote for First")).toBeEnabled();
+  fireEvent(document, new Event("visibilitychange"));
+  expect(await screen.findByText("3 / 20")).toBeVisible();
 });
 
 test("profile shows the published snapshot, checks confirmation and refreshes after unpublishing", async () => {

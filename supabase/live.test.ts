@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { expect, test } from "vitest";
+import catalog from "../public/pokemon.json";
+import { readTeamData } from "../src/services/teamLink";
 import { starter } from "../src/services/trainer";
 
 test("live ranking across registered and anonymous identities", async () => {
@@ -21,7 +23,7 @@ test("live ranking across registered and anonymous identities", async () => {
       create table auth.users (id uuid primary key, is_anonymous boolean);
       create function auth.uid() returns uuid language sql as $$ select current_setting('request.actor')::uuid $$;
       insert into auth.users values ('${alice}',false), ('${bob}',false), ('${guest}',true), ('${secondGuest}',true);`);
-    for (const file of ["20261221000100_ranking", "20261221000200_live_ranking"])
+    for (const file of ["20261221000100_ranking", "20261221000200_live_ranking", "20261221000300_starter_teams"])
       await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
     await db.exec("set role anon");
     await expect(call("next_matchup")).rejects.toThrow(/permission denied/);
@@ -77,6 +79,58 @@ test("live ranking across registered and anonymous identities", async () => {
     await expect(call("cast_vote", stale.id, c)).rejects.toThrow(/unavailable/);
     await login(bob);
     expect(await profile()).toMatchObject([{id:b, wins:0, losses:2, global_rank:2, total:2}]);
+
+    // Introduce starters into a pool with published teams and existing votes.
+    const seed = readFileSync("supabase/migrations/20261221000400_trainer_rosters.sql", "utf8");
+    await db.exec("reset role");
+    await db.exec(seed);
+    await db.exec(readFileSync("supabase/migrations/20261221000500_daily_vote_count.sql", "utf8"));
+    const today = () => call("daily_vote_count", "America/Los_Angeles");
+    await db.exec("set role anon");
+    await expect(today()).rejects.toThrow(/permission denied/);
+    await login(guest);
+    expect(await today()).toBe(1);
+    await db.exec("reset role");
+    await db.query(`update votes set voted_at = date_trunc('day', now(), 'America/Los_Angeles')
+      - interval '1 second' where voter_id = $1`, [guest]);
+    await login(guest);
+    expect(await today()).toBe(0);
+    await db.exec("reset role");
+    const rows = (await db.query<{ name: string; data: unknown }>(`
+      select name, snapshot->'data' as data from teams join team_ratings on team_id = id
+      where owner_id is null and unpublished_at is null and rating = 1000 and wins = 0 and losses = 0
+    `)).rows;
+    expect(rows).toHaveLength(79);
+    const dex = catalog.map(p => ({ ...p, imageUrl: "" }));
+    const lineups = rows.map(row => {
+      const entry = readTeamData(row.data, dex);
+      expect(entry?.name).toBe(row.name);
+      expect(entry?.team.every(Boolean)).toBe(true);
+      return entry!.team.map(p => p!.id).sort((x, y) => x - y).join(",");
+    });
+    expect(new Set(lineups).size).toBe(79);
+    await login(bob);
+    expect(await today()).toBe(0);
+    expect(await profile()).toMatchObject([{ id: b, losses: 2, total: 81 }]);
+    await call("unpublish_team", b);
+    await login(alice);
+    const seeded = await call("next_matchup");
+    const winner = seeded.pair[0].id;
+    expect(seeded.pair.map((team: { id: string }) => team.id)).not.toContain(a);
+    await expect(call("unpublish_team", winner)).rejects.toThrow(/unavailable/);
+    await call("unpublish_team", a);
+    await login(guest);
+    const guestMatch = await call("next_matchup");
+    expect(await today()).toBe(0);
+    expect(await call("cast_vote", guestMatch.id, guestMatch.pair[0].id)).toMatchObject({ total: 1 });
+    await call("cast_vote", guestMatch.id, guestMatch.pair[0].id);
+    expect(await today()).toBe(1);
+    await db.exec("reset role");
+    await db.exec(seed);
+    expect((await db.query(`
+      select count(*)::int as n, sum(wins+losses)::int as played
+      from teams join team_ratings on team_id=id where owner_id is null
+    `)).rows).toEqual([{ n: 79, played: 2 }]);
   } finally {
     await db.close();
   }

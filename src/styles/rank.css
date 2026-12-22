@@ -2,6 +2,28 @@
 .site-nav button[aria-current=page] { color: #ffda53; }
 .site-nav [role=alert] { color: white; font-size: 13px; }
 .rank { max-width: 1200px; align-self: center; }
+.daily-goal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(100%, 360px);
+  margin: 14px auto 0;
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.daily-track {
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  background: #e0e5eb;
+}
+.daily-track div { height: 100%; background: #ffd447; }
+.daily-goal[data-complete=true] { color: #076543; }
+.daily-goal[data-complete=true] .daily-track div { background: #34cd91; }
 .rank-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -56,6 +78,7 @@
   .site-nav { row-gap: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .daily-track div { transition: width .25s ease-out; }
   .rank-card[data-picked=true] { animation: pick-team .32s ease-out; }
   .rank-meter i { animation: show-share .45s ease-out; }
   @keyframes pick-team { 40% { transform: scale(1.025); } }
