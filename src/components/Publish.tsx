@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { SharedTeam } from "../services/teamLink";
 import { configured, publish } from "../services/ranking";
 
-export function Publish({ snapshot, signedIn, onPublished }: {
-  snapshot: SharedTeam; signedIn: boolean; onPublished: () => void;
+export function Publish({ snapshot, onPublished }: {
+  snapshot: SharedTeam; onPublished: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -11,7 +11,7 @@ export function Publish({ snapshot, signedIn, onPublished }: {
   const [error, setError] = useState("");
   const complete = new Set(snapshot.team.flatMap(p => p ? [p.id] : [])).size === 6;
   async function submit() {
-    if (!complete || !signedIn || !name.trim() || busy) return;
+    if (!complete || !name.trim() || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -31,7 +31,6 @@ export function Publish({ snapshot, signedIn, onPublished }: {
     {open && <div className="publish-box">
       {!configured ? <p>Publishing is currently unavailable.</p> :
         !complete ? <p>Choose six different Pokémon to publish your team.</p> :
-        !signedIn ? <p>Sign in with Google to publish. Save your team before leaving this page.</p> :
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
           <p>This portrait and name will be public. Later edits won’t change the published copy.</p>
           <input aria-label="Public team name" placeholder="Team name" required maxLength={80} value={name}

@@ -5,6 +5,7 @@ import { backgrounds } from "../services/teamLink";
 import type { Trainer } from "../services/trainer";
 import { TrainerSprite } from "./TrainerSprite";
 import { thumbnail } from "../services/thumbnail";
+import spritePadding from "../services/spritePadding.json";
 
 function clamp(value: number) {
   return Math.max(0, Math.min(100, value));
@@ -66,12 +67,11 @@ interface PortraitProps {
   trainer?: Trainer;
   avatarWidth: number;
   scene: number;
-  shadows: boolean;
   onMove?: (team: Team) => void;
   onStart?: () => void;
 }
 
-export function TeamPortrait({ portrait, team, catalog, formation, trainer, avatarWidth, scene, shadows, onMove, onStart }: PortraitProps) {
+export function TeamPortrait({ portrait, team, catalog, formation, trainer, avatarWidth, scene, onMove, onStart }: PortraitProps) {
   const background = backgrounds[scene];
   const [fieldSize, setFieldSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
@@ -89,7 +89,7 @@ export function TeamPortrait({ portrait, team, catalog, formation, trainer, avat
   const layout = arrange(team, catalog, formation, fieldSize, avatarWidth);
 
   return (
-    <div ref={portrait} className="portrait" data-preset={!!formation} data-shadows={shadows} role="group" aria-label="Team portrait"
+    <div ref={portrait} className="portrait" data-preset={!!formation} role="group" aria-label="Team portrait"
       style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")`,
         ["--avatar-width" as string]: avatarWidth * 100 + "%" }}>
       <TrainerSprite trainer={trainer} />
@@ -104,6 +104,8 @@ export function TeamPortrait({ portrait, team, catalog, formation, trainer, avat
         const { x, y } = avoidTrainer(portraitPosition(idx, position), width, fieldSize, avatarWidth);
         const style = {
           ["--layer" as string]: 35 - Math.round(width),
+          // Put the center just above the last visible pixel and keep the ellipse inside the sprite box.
+          ["--shadow-center" as string]: Math.max(4, (spritePadding[pokemon.id - 1] ?? 7) + 1) + "%",
           width: width + "%", left: x + "%", top: y + "%",
           transform: `translate(-${x}%, -${y}%)`,
         };

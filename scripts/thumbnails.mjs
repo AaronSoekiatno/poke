@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import sharp from "sharp";
 
@@ -27,7 +27,7 @@ async function download(id) {
 
 // Use the national number, so searching or sorting never changes the tile.
 const sheets = Map.groupBy(catalog, ({ id }) => Math.floor((id - 1) / count));
-for (const [index, entries] of sheets) {
+async function buildSheet(index, entries) {
   const tiles = [];
   for (let offset = 0; offset < entries.length; offset += 8) {
     tiles.push(...await Promise.all(entries.slice(offset, offset + 8).map(async ({ id }) => {
@@ -39,3 +39,23 @@ for (const [index, entries] of sheets) {
     .composite(tiles).webp({ quality: 84 }).toFile(`${directory}/${index}.webp`);
   console.log(`Created sheet ${index + 1} of ${sheets.size}`);
 }
+
+// Measure bottom padding once so portraits can align shadows without decoding artwork at runtime.
+const offsets = [];
+for (const [index, entries] of sheets) {
+  if (!process.argv.includes("--offsets-only")) await buildSheet(index, entries);
+  const alpha = await sharp(`${directory}/${index}.webp`).extractChannel("alpha").raw().toBuffer();
+  for (const { id } of entries) {
+    const slot = (id - 1) % count;
+    const start = Math.floor(slot / side) * tile * size + (slot % side) * tile;
+    for (let padding = 0; padding < tile; padding++) {
+      const row = start + (tile - 1 - padding) * size;
+      if (alpha.subarray(row, row + tile).some(value => value >= 128)) {
+        offsets[id - 1] = Math.round(100 * padding / tile);
+        break;
+      }
+    }
+    if (offsets[id - 1] == null) throw new Error(`Empty thumbnail #${id}`);
+  }
+}
+await writeFile("src/services/spritePadding.json", JSON.stringify(offsets) + "\n");

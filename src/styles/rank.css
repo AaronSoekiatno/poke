@@ -42,7 +42,6 @@
 .rank-card .portrait { height: 58cqi; box-shadow: none; border-radius: 15px; overflow: hidden; }
 .rank-card .member { pointer-events: none; }
 .rank-sprite { display: block; position: relative; height: 100%; background-size: 500% 500%; }
-.rank-card .portrait[data-shadows=true] .rank-sprite { filter: drop-shadow(0 3px 2px #23473044); }
 .rank-card > button { position: absolute; inset: 0; width: 100%; border-radius: inherit; }
 .rank-card[data-picked=true] { background: #ffda53; }
 .rank-caption {

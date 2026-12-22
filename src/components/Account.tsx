@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { client, startGuest } from "../services/auth";
 
-export function Account({ ranking, dirty, onSession }: { ranking: boolean; dirty: boolean; onSession?: (user: User | null) => void }) {
-  const [user, setUser] = useState<User | null>(null);
+export function Account({ ranking, user, onSession }: {
+  ranking: boolean; user: User | null; onSession: (user: User | null) => void;
+}) {
   const [busy, setBusy] = useState(true);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
@@ -11,8 +12,8 @@ export function Account({ ranking, dirty, onSession }: { ranking: boolean; dirty
   useEffect(() => {
     if (!client) return;
     const { data } = client.auth.onAuthStateChange((_, session) => {
-      setUser(session?.user ?? null);
-      onSession?.(session?.user ?? null);
+      onSession(session?.user ?? null);
+      setError("");
       setBusy(false);
     });
     return () => data.subscription.unsubscribe();
@@ -23,36 +24,33 @@ export function Account({ ranking, dirty, onSession }: { ranking: boolean; dirty
     let active = true;
     setError("");
     startGuest().catch(() => {
-      if (active) setError("Guest sign-in unavailable. Try again or sign in.");
+      if (active) setError("Couldn’t start a voting session.");
     });
     return () => { active = false; };
   }, [ranking, user, busy, retry]);
 
   if (!client) return null;
-  const signedIn = user && !user.is_anonymous;
-  async function toggle() {
+  if (!user || user.is_anonymous) {
+    return ranking && !user && error ? <span role="alert">{error}
+      <button type="button" onClick={() => setRetry(retry + 1)}>Retry</button>
+    </span> : null;
+  }
+
+  async function signOut() {
     if (!client) return;
-    if (!signedIn && dirty && !window.confirm("Signing in leaves this page. Discard unsaved team changes?")) return;
     setBusy(true);
     setError("");
     try {
-      const { error } = signedIn ? await client.auth.signOut({ scope: "local" }) :
-        await client.auth.signInWithOAuth({
-          provider: "google", options: { redirectTo: location.origin + location.pathname },
-        });
+      const { error } = await client.auth.signOut({ scope: "local" });
       if (error) throw error;
     } catch {
-      setError(signedIn ? "Couldn’t sign out. Try again." : "Couldn’t sign in. Try again.");
+      setError("Couldn’t sign out. Try again.");
       setBusy(false);
     }
   }
 
   return <>
-    <button type="button" disabled={busy} onClick={toggle} title={signedIn ? user.email : undefined}>
-      {signedIn ? "Sign out" : "Sign in with Google"}
-    </button>
-    {error && <span role="alert">{error}
-      {ranking && !user && <button type="button" onClick={() => setRetry(retry + 1)}>Retry</button>}
-    </span>}
+    <button type="button" disabled={busy} onClick={signOut} title={user.email}>Sign out</button>
+    {error && <span role="alert">{error}</span>}
   </>;
 }

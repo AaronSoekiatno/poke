@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readTeamLink, teamLink, type SharedTeam } from "./teamLink";
+import { readTeamData, readTeamLink, teamData, teamLink, type SharedTeam } from "./teamLink";
 import { starter } from "./trainer";
 
 const catalog = [{ id: 25, name: "Pikachu", imageUrl: "/trusted.png", types: ["electric"], generation: 1, heightDm: 4 }];
@@ -7,12 +7,20 @@ const snapshot: SharedTeam = {
   name: "Poké ⚡",
   team: [null, { id: 25, name: "Pikachu", imageUrl: "/trusted.png", position: { x: 12.5, y: 100 },
     scale: 9, airborne: false }, null, null, null, null],
-  formation: null, avatarSize: 91, shadows: false, scene: 2,
+  formation: null, avatarSize: 91, scene: 2,
 };
 
 function roundTrip(team: SharedTeam) {
   return readTeamLink(new URL(teamLink(team)).hash, catalog);
 }
+
+test("preserves the v1 trainer slot and accepts snapshots with shadows turned off", () => {
+  const team = { ...snapshot, trainer: starter };
+  const data = teamData(team);
+  expect(data[7]).toBe(true);
+  data[7] = false;
+  expect(readTeamData(data, catalog)).toEqual(team);
+});
 
 test("restores custom and shuffled teams using only catalog artwork", () => {
   expect(roundTrip(snapshot)).toEqual(snapshot);

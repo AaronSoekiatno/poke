@@ -19,13 +19,14 @@ test("a shared team with a matching name opens as a separate copy and can be cle
   }));
   history.replaceState(null, "", teamLink({
     name: saved.name, team: [member, null, null, null, null, null],
-    formation: { name: "Leader", variant: 3 }, scene: 1, shadows: false, avatarSize: 85,
+    formation: { name: "Leader", variant: 3 }, scene: 1, avatarSize: 85,
   }));
   try {
     render(<App />);
     expect(await screen.findByLabelText("Slot 1, Pikachu")).toBeVisible();
     expect(screen.getByText("Leader")).toBeVisible();
-    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(screen.queryByRole("button", { name: "Publish team" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Shadows" })).toBeNull();
     expect(screen.getByLabelText("Team portrait").style.backgroundImage).toContain("stadium.svg");
     fireEvent.click(screen.getByRole("button", { name: "Save team" }));
     expect(screen.getByLabelText("Team name")).toHaveValue("");
@@ -55,7 +56,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 
-test("cycles portrait backgrounds without changing positions, shadows or the saved team", async () => {
+test("cycles portrait backgrounds without changing positions or the saved team", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
     ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
   }));
@@ -67,27 +68,19 @@ test("cycles portrait backgrounds without changing positions, shadows or the sav
   await screen.findByText("electric");
   const portrait = screen.getByRole("group", { name: "Team portrait" });
   const change = screen.getByRole("button", { name: "Change background" });
-  fireEvent.click(screen.getByRole("switch", { name: "Shadows" }));
   expect(portrait.style.backgroundImage).toContain("field.svg");
   for (const file of ["stadium.svg", "sakura.svg", "field.svg"]) {
     fireEvent.click(change);
     expect(portrait.style.backgroundImage).toContain(file);
-    expect(portrait).toHaveAttribute("data-shadows", "false");
+    expect(screen.getByLabelText("Move Pikachu")).toHaveAttribute("data-airborne", "false");
     expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "15%", top: "25%" });
   }
   expect(localStorage.getItem("pokemonTeams")).toBe(raw);
 });
 
-test("toggles portrait shadows and dismisses the save dropdown without saving", () => {
+test("dismisses the save dropdown without saving", () => {
   render(<App />);
-  const toggle = screen.getByRole("switch", { name: "Shadows" });
   const portrait = screen.getByRole("group", { name: "Team portrait" });
-  expect(toggle).toBeChecked();
-  fireEvent.click(toggle);
-  expect(toggle).not.toBeChecked();
-  expect(portrait).toHaveAttribute("data-shadows", "false");
-  fireEvent.click(toggle);
-  expect(portrait).toHaveAttribute("data-shadows", "true");
 
   const trigger = screen.getByRole("button", { name: "Untitled Team", expanded: false });
   fireEvent.click(trigger);

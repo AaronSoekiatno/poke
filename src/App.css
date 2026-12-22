@@ -267,7 +267,6 @@ button:enabled:active { transform: translateY(2px); }
 .change-background span:first-of-type { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .change-background span:last-child { font-size: 19px; }
 .formations + .portrait-controls { flex: 0 1 auto; }
-.shadow-toggle { margin-left: auto; }
 @container (max-width: 420px) {
   .team-heading { flex-wrap: wrap; }
   .team-status { width: 100%; display: flex; justify-content: space-between; flex-wrap: wrap; }
@@ -275,17 +274,6 @@ button:enabled:active { transform: translateY(2px); }
 @container (max-width: 340px) {
   .portrait-controls { gap: 6px; }
   .team-editor + .team-status { flex-wrap: wrap; }
-}
-.shadow-toggle {
-  display: flex; gap: 8px; align-items: center; min-height: 32px;
-  font: 700 14px "Segoe UI", sans-serif;
-}
-.shadow-toggle::after {
-  content: ""; width: 40px; height: 22px; border: 2px solid var(--ink); border-radius: 20px;
-  background: radial-gradient(circle at 9px center, var(--ink) 6px, transparent 7px), #f4f3e9;
-}
-.shadow-toggle[aria-checked=true]::after {
-  background: radial-gradient(circle at 27px center, var(--ink) 6px, transparent 7px), #77e1ac;
 }
 .ball { width: 21px; aspect-ratio: 1; border-radius: 50%; border: 2px solid; background: linear-gradient(white 43%,currentColor 43% 57%,white 57%); display: grid; place-items: center; opacity: .35; }
 .ball.filled { opacity: 1; background: linear-gradient(var(--red) 43%,currentColor 43% 57%,white 57%); }
@@ -303,18 +291,16 @@ button:enabled:active { transform: translateY(2px); }
 .trainer-sprite { aspect-ratio: 56 / 96; pointer-events: none; }
 .trainer-shadow { background: url("/trainer.svg") center bottom / contain no-repeat; }
 .portrait > .trainer-sprite {
+  --trainer-shadow: radial-gradient(ellipse 47% 5.2% at 50% 94%, #185b4c66 96%, transparent);
   position: absolute;
   left: 50%;
   translate: -50% 0;
   width: var(--avatar-width);
   bottom: 26%;
-  background-image: var(--trainer-shadow, none);
+  background-image: var(--trainer-shadow);
 }
 .portrait > .trainer-shadow {
-  background-image: url("/trainer.svg"), var(--trainer-shadow, none);
-}
-.portrait[data-shadows=true] {
-  --trainer-shadow: radial-gradient(ellipse 47% 5.2% at 50% 94%, #185b4c66 96%, transparent);
+  background-image: url("/trainer.svg"), var(--trainer-shadow);
 }
 .member {
   position: absolute;
@@ -328,15 +314,15 @@ button:enabled:active { transform: translateY(2px); }
 }
 .member:focus, .member:active { z-index: 100; }
 .member:active { cursor: grabbing; }
-.portrait[data-shadows=true] .member:not([data-airborne=true])::before {
-  content: ""; position: absolute; bottom: 0; left: 7%; width: 86%; height: 10%; border-radius: 50%;
-  background: #185b4c66;
+.portrait .member[data-airborne=false]::before {
+  content: ""; position: absolute; bottom: var(--shadow-center); translate: 0 50%;
+  left: 14%; width: 72%; height: 8%; border-radius: 50%;
+  background: #1c353c42;
 }
 .member img {
   position: relative; width: 100%; height: 100%; object-fit: contain; object-position: bottom;
   pointer-events: none;
 }
-.portrait[data-shadows=true] .member img { filter: drop-shadow(0 4px 2px #23473044); }
 .panel > [role=alert] { margin-top: 16px; }
 input { min-width: 0; flex: 1; background: #fffef6; color: #20313d; border: 2px solid var(--ink); border-radius: 8px; box-shadow: inset 0 3px #0002; padding: 11px; font-weight: 600; }
 input::placeholder { color: #586568; }
@@ -388,7 +374,7 @@ input::placeholder { color: #586568; }
   background: #ef4056; box-shadow: 0 0 0 2px var(--ink);
 }
 .formation-dots button:hover::before { background: var(--ink); }
-@container (max-width: 775px) {
+@container (max-width: 650px) {
   .formations { width: 100%; margin: 0; }
   .formations + .portrait-controls { flex-basis: 100%; border-top: 1px solid #e3e8ee; padding-top: 10px; }
 }

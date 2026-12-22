@@ -8,21 +8,23 @@ async function loadImage(url: string) {
   return image;
 }
 
-export async function portraitFile(field: HTMLElement, scene: string, shadows: boolean, name: string, avatarWidth: number, custom?: Trainer) {
+export async function portraitFile(field: HTMLElement, scene: string, name: string, avatarWidth: number, custom?: Trainer) {
   const width = field.clientWidth;
   const height = field.clientHeight;
   const bounds = field.getBoundingClientRect();
   const sprites = Array.from(field.querySelectorAll<HTMLImageElement>(".member img"), image => {
-    image.parentElement?.getAnimations?.().forEach(animation => animation.finish());
+    const member = image.parentElement!;
+    member.getAnimations?.().forEach(animation => animation.finish());
     const rect = image.getBoundingClientRect();
     return {
       url: image.src,
-      airborne: image.parentElement?.dataset.airborne === "true",
+      airborne: member.dataset.airborne === "true",
+      shadowCenter: parseFloat(member.style.getPropertyValue("--shadow-center")) / 100,
       x: rect.left - bounds.left - field.clientLeft,
       y: rect.top - bounds.top - field.clientTop,
       width: rect.width,
       height: rect.height,
-      layer: Number(image.parentElement?.style.getPropertyValue("--layer")),
+      layer: Number(member.style.getPropertyValue("--layer")),
     };
   }).sort((a, b) => a.layer - b.layer);
   if (!width || !height || !sprites.length) throw new Error("The portrait is empty.");
@@ -42,9 +44,8 @@ export async function portraitFile(field: HTMLElement, scene: string, shadows: b
   context.scale(scale, scale);
   context.drawImage(background, 0, 0, width, height);
 
-  const shadow = (x: number, y: number, radiusX: number, radiusY: number) => {
-    if (!shadows) return;
-    context.fillStyle = "#185b4c66";
+  const shadow = (x: number, y: number, radiusX: number, radiusY: number, color: string) => {
+    context.fillStyle = color;
     context.beginPath();
     context.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
     context.fill();
@@ -54,7 +55,7 @@ export async function portraitFile(field: HTMLElement, scene: string, shadows: b
   const trainerWidth = width * avatarWidth;
   const trainerHeight = trainerWidth * 96 / 56;
   const trainerTop = height * 0.74 - trainerHeight;
-  shadow(width / 2, trainerTop + trainerHeight * 0.94, trainerWidth * 0.47, trainerHeight * 0.052);
+  shadow(width / 2, trainerTop + trainerHeight * 0.94, trainerWidth * 0.47, trainerHeight * 0.052, "#185b4c66");
   const trainerLeft = (width - trainerWidth) / 2;
   if (custom) {
     context.save();
@@ -76,7 +77,9 @@ export async function portraitFile(field: HTMLElement, scene: string, shadows: b
     const drawHeight = image.naturalHeight * fit;
     const center = sprite.x + sprite.width / 2;
     const bottom = sprite.y + sprite.height;
-    if (!sprite.airborne) shadow(center, bottom - sprite.height * 0.05, sprite.width * 0.43, sprite.height * 0.05);
+    if (!sprite.airborne) {
+      shadow(center, bottom - sprite.height * sprite.shadowCenter, sprite.width * 0.36, sprite.height * 0.04, "#1c353c42");
+    }
     context.drawImage(image, center - drawWidth / 2, bottom - drawHeight, drawWidth, drawHeight);
   });
 

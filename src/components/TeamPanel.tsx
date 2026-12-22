@@ -1,5 +1,4 @@
-import { Publish } from "./Publish";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import type { DexEntry, Team } from "../types";
 import { TeamMenu, type MenuControls, type TeamMenuProps } from "./TeamMenu";
 import { portraitFile } from "../services/exportPortrait";
@@ -11,11 +10,12 @@ import { AvatarEditor } from "./AvatarEditor";
 import { TeamPortrait } from "./TeamPortrait";
 import type { Trainer } from "../services/trainer";
 
+const Publish = lazy(() => import("./Publish").then(module => ({ default: module.Publish })));
+
 interface Props extends MenuControls {
   signedIn: boolean;
   onPublished: () => void;
   initialScene?: number;
-  initialShadows?: boolean;
   team: Team;
   catalog: DexEntry[] | null;
   onMove: (team: Team) => void;
@@ -28,18 +28,17 @@ interface Props extends MenuControls {
   onStart: () => void;
 }
 
-export function TeamPanel({ signedIn, onPublished, initialScene, initialShadows, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
+export function TeamPanel({ signedIn, onPublished, initialScene, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
   const avatarWidth = 0.14 * avatarSize / 100;
-  const [shadows, setShadows] = useState(initialShadows ?? true);
   const [scene, setScene] = useState(initialScene ?? 0);
   const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
   const hasMembers = team.some(Boolean);
 
-  const snapshot = { name: menu.selectedName, team, formation, avatarSize, scene, shadows, trainer };
+  const snapshot = { name: menu.selectedName, team, formation, avatarSize, scene, trainer };
 
   function renderFile() {
-    return portraitFile(portrait.current!, background.file, shadows, menu.selectedName, avatarWidth, trainer);
+    return portraitFile(portrait.current!, background.file, menu.selectedName, avatarWidth, trainer);
   }
 
   return (
@@ -54,7 +53,7 @@ export function TeamPanel({ signedIn, onPublished, initialScene, initialShadows,
         </div>
       </div>
       <TeamPortrait portrait={portrait} team={team} catalog={catalog} formation={formation} trainer={trainer}
-        avatarWidth={avatarWidth} scene={scene} shadows={shadows} onMove={onMove} onStart={onStart} />
+        avatarWidth={avatarWidth} scene={scene} onMove={onMove} onStart={onStart} />
       <div className="portrait-tools">
         {hasMembers && <FormationCarousel formation={formation} onSelect={onFormation} />}
         <div className="portrait-controls">
@@ -63,10 +62,6 @@ export function TeamPanel({ signedIn, onPublished, initialScene, initialShadows,
             <img alt="" src={import.meta.env.BASE_URL + background.file} />
             <span aria-live="polite">{background.name}</span>
             <span aria-hidden="true">&#x21bb;</span>
-          </button>
-          <button className="shadow-toggle" role="switch" aria-checked={shadows}
-            onClick={() => setShadows(value => !value)}>
-            Shadows
           </button>
           <AvatarEditor size={avatarSize} trainer={trainer} onApply={onAvatar} />
         </div>
@@ -78,7 +73,9 @@ export function TeamPanel({ signedIn, onPublished, initialScene, initialShadows,
             {menu.isSaved && !menu.dirty ? "Saved" : "Save team"}
           </button>
           <SharePortrait snapshot={snapshot} renderFile={renderFile} />
-          <Publish snapshot={snapshot} signedIn={signedIn} onPublished={onPublished} />
+          {signedIn && <Suspense fallback={null}>
+            <Publish snapshot={snapshot} onPublished={onPublished} />
+          </Suspense>}
         </div>
       )}
     </div>

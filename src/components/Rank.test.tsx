@@ -20,7 +20,7 @@ vi.mock("./Account", async () => {
 
 function match(id: string) {
   return { id, pair: [0, 6].map(i => ({
-    name: id + i, id: id + i, scene: 1, avatarSize: 90, formation: null, shadows: true,
+    name: id + i, id: id + i, scene: 1, avatarSize: 90, formation: null,
     team: catalog.slice(i, i + 6).map(p => ({ ...p, imageUrl: "" })),
   })) };
 }

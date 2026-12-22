@@ -13,22 +13,20 @@ vi.mock("../services/auth", () => ({
 }));
 const dex = catalog.slice(0, 12).map(p => ({ ...p, imageUrl: "/local.png" }));
 const team = {
-  name: "First", team: dex.slice(0, 6), scene: 2, avatarSize: 80, shadows: false,
+  name: "First", team: dex.slice(0, 6), scene: 2, avatarSize: 80,
   formation: { name: "Leader" as const, variant: 1 }, trainer: starter,
 };
 const first = { id: "a", snapshot: { data: teamData(team) } };
 const second = { id: "b", snapshot: { data: teamData({ ...team, name: "Second", team: dex.slice(6) }) } };
 
-test("publishing requires six members and sign-in, then sends the portrait without image URLs", async () => {
+test("publishing requires six members and sends the portrait without image URLs", async () => {
   rpc.mockReset().mockResolvedValue({ data: "a" });
   const done = vi.fn();
-  const view = render(<Publish signedIn={false} snapshot={team} onPublished={done} />);
+  const view = render(<Publish snapshot={{...team, team: dex.slice(0, 5)}} onPublished={done} />);
   fireEvent.click(screen.getByText("Publish team"));
-  expect(screen.getByText(/Sign in with Google/)).toBeVisible();
-  view.rerender(<Publish signedIn snapshot={{...team, team: dex.slice(0, 5)}} onPublished={done} />);
   expect(screen.getByText(/Choose six/)).toBeVisible();
   expect(rpc).not.toHaveBeenCalled();
-  view.rerender(<Publish signedIn snapshot={team} onPublished={done} />);
+  view.rerender(<Publish snapshot={team} onPublished={done} />);
   fireEvent.click(screen.getByText("Publish now"));
   await waitFor(() => expect(done).toHaveBeenCalledOnce());
   expect(rpc).toHaveBeenCalledWith("publish_team", { p_data: first.snapshot.data });
@@ -81,7 +79,11 @@ test("profile shows the published snapshot, checks confirmation and refreshes af
   expect(await screen.findByText("#4 / 11")).toBeVisible();
   expect(screen.getByText("80%")).toBeVisible();
   const portrait = screen.getByLabelText("Team portrait");
-  expect(portrait).toHaveAttribute("data-shadows","false");
+  const members = portrait.querySelectorAll<HTMLElement>('.member[data-airborne="false"]');
+  expect(members).toHaveLength(6);
+  // Venusaur has more transparent space below its feet than Bulbasaur.
+  const shadowCenter = (member: HTMLElement) => parseFloat(member.style.getPropertyValue("--shadow-center"));
+  expect(shadowCenter(members[2])).toBeGreaterThan(shadowCenter(members[0]));
   expect(portrait.style.backgroundImage).toContain("sakura.svg");
   fireEvent.click(screen.getByText("Unpublish"));
   expect(confirm).toHaveBeenCalledOnce();

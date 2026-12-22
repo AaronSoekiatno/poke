@@ -14,14 +14,14 @@ The sheets ship with the app. To refresh the artwork, change the version directo
 
 ## Team ranking and Supabase
 
-**Rank** only uses live Supabase matchups and votes. Without project settings, ranking, publishing and profiles are unavailable. The local team builder still works.
+**Rank** uses live Supabase matchups and votes. Opening Rank starts an anonymous voting session if needed. Building, saving and sharing teams work without Supabase.
 
 To enable the live pool, follow these steps.
 
 1. Apply any missing SQL files in `supabase/migrations` in filename order. After the initial ranking schema and functions, the starter migrations add 79 trainer teams and ratings. `20261221000500_daily_vote_count.sql` adds a private vote count for the current voter.
-2. Enable anonymous sign-ins and Google authentication. Register the Google provider callback URL shown by Supabase with the Google OAuth client. Keep the Google client secret in Supabase. Allow `http://localhost:3000/` and the production app URL as redirect destinations in Supabase.
+2. Enable anonymous sign-ins in Supabase Auth.
 3. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` to the project URL and `VITE_SUPABASE_PUBLISHABLE_KEY` to the public key beginning with `sb_publishable_`. Never use a secret or service role key. Restart Vite. Set the same values before building for production. For a custom Supabase domain, also allow its origin in the Vercel connect-src directive.
-4. Open **Rank** in a private browser session. Check that two trainer teams appear and **Skip** loads another pair. To verify publishing, sign in with Google, publish a named team of six distinct Pokémon and confirm the snapshot in **Profile**. Unpublish it and check that local saves remain.
+4. Open **Rank** in a private browser session. Check that two trainer teams appear and **Skip** loads another pair. Return to **Customize** and check that local saves remain.
 
 ### Starter teams
 
@@ -37,7 +37,7 @@ Rank requires at least two active teams outside the voter's account. Each pair a
 
 Each published snapshot stays fixed. Unpublishing retires its rating and removes it from matchmaking. Republishing starts a new record. Share links contain a copy that remains accessible after unpublishing.
 
-Guest sessions and Google accounts are separate. Clearing browser storage can create a new guest identity. Before a wide launch, add abuse monitoring, rate limits and moderation for public names. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
+The app offers no account sign-in. Profile, publishing and sign-out controls appear only for existing registered sessions. Clearing browser storage can create a new guest identity. Before a wide launch, add abuse monitoring, rate limits and moderation for public names. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
 
 ## Hosting
 

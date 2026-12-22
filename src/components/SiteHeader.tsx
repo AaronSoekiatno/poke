@@ -7,13 +7,15 @@ export type Page = "customize" | "rank" | "profile";
 
 interface HeaderProps {
   page: Page;
-  dirty: boolean;
+  user: User | null;
   onNavigate: (page: Page) => void;
   onSession: (user: User | null) => void;
 }
 
-export function SiteHeader({ page, dirty, onNavigate, onSession }: HeaderProps) {
+export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
   const [refreshing, setRefreshing] = useState(false);
+  const tabs: Page[] = ["customize", "rank"];
+  if (user && !user.is_anonymous) tabs.push("profile");
 
   function goHome(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -41,10 +43,10 @@ export function SiteHeader({ page, dirty, onNavigate, onSession }: HeaderProps) 
           <span aria-live="polite">{refreshing ? "Refreshing…" : <>ratemy<span>poké</span></>}</span>
         </a>
         <nav className="site-nav" aria-label="Main navigation">
-          {(["customize", "rank", "profile"] as const).map(tab =>
+          {tabs.map(tab =>
             <button type="button" key={tab} aria-current={page === tab ? "page" : undefined}
               onClick={() => onNavigate(tab)}>{tab[0].toUpperCase() + tab.slice(1)}</button>)}
-          <Account ranking={page === "rank"} dirty={dirty} onSession={onSession} />
+          <Account ranking={page === "rank"} user={user} onSession={onSession} />
         </nav>
       </div>
     </header>

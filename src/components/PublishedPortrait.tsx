@@ -7,5 +7,5 @@ export function PublishedPortrait({ entry, catalog }: { entry: SharedTeam; catal
   const portrait = useRef<HTMLDivElement>(null);
   return <TeamPortrait portrait={portrait} catalog={catalog} team={entry.team} scene={entry.scene}
     trainer={entry.trainer} avatarWidth={0.14 * entry.avatarSize / 100}
-    shadows={entry.shadows} formation={entry.formation} />;
+    formation={entry.formation} />;
 }

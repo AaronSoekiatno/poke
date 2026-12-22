@@ -15,19 +15,19 @@ export interface SharedTeam {
   avatarSize: number;
   trainer?: Trainer;
   scene: number;
-  shadows: boolean;
 }
 
 // Versioned snapshot. Only species IDs are shared, never saved artwork URLs.
-export function teamData({ name, team, formation, avatarSize, scene, shadows, trainer }: SharedTeam) {
+export function teamData({ name, team, formation, avatarSize, scene, trainer }: SharedTeam) {
   const slots = team.map(member => {
     if (!member) return null;
     if (formation || !member.position) return [member.id];
     const { x, y } = member.position;
     return [member.id, +x.toFixed(3), +y.toFixed(3), member.scale ?? null, !!member.airborne];
   });
+  // V1 links and published snapshots reserve index 7 for the old shadow switch.
   return [1, Array.from(name).slice(0, 80).join(""), slots, formation ? names.indexOf(formation.name) : -1,
-    formation?.variant ?? 0, avatarSize, scene, shadows, ...(trainer ? [trainer] : [])];
+    formation?.variant ?? 0, avatarSize, scene, true, ...(trainer ? [trainer] : [])];
 }
 
 export function teamLink(snapshot: SharedTeam) {
@@ -83,5 +83,5 @@ export function readTeamData(data: unknown, catalog: DexEntry[]): SharedTeam | n
   }
   if (!seen.size) return null;
   const formation = preset === -1 ? null : { name: names[preset], variant };
-  return { name, team, formation, avatarSize, scene, shadows, trainer };
+  return { name, team, formation, avatarSize, scene, trainer };
 }
