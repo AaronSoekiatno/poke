@@ -1,0 +1,72 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import catalog from "../../public/pokemon.json";
+import { teamData } from "../services/teamLink";
+import { starter } from "../services/trainer";
+import { LiveRank } from "./Rank";
+import { Profile } from "./Profile";
+import { Publish } from "./Publish";
+
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("../services/auth", () => ({ client: { rpc } }));
+const dex = catalog.slice(0, 12).map(p => ({ ...p, imageUrl: "/local.png" }));
+const team = {
+  name: "First", team: dex.slice(0, 6), scene: 2, avatarSize: 80, shadows: false,
+  formation: { name: "Leader" as const, variant: 1 }, trainer: starter,
+};
+const first = { id: "a", snapshot: { data: teamData(team) } };
+const second = { id: "b", snapshot: { data: teamData({ ...team, name: "Second", team: dex.slice(6) }) } };
+
+test("publishing requires six members and sign-in, then sends the portrait without image URLs", async () => {
+  rpc.mockReset().mockResolvedValue({ data: "a" });
+  const done = vi.fn();
+  const view = render(<Publish signedIn={false} snapshot={team} onPublished={done} />);
+  fireEvent.click(screen.getByText("Publish team"));
+  expect(screen.getByText(/Sign in with Google/)).toBeVisible();
+  view.rerender(<Publish signedIn snapshot={{...team, team: dex.slice(0, 5)}} onPublished={done} />);
+  expect(screen.getByText(/Choose six/)).toBeVisible();
+  expect(rpc).not.toHaveBeenCalled();
+  view.rerender(<Publish signedIn snapshot={team} onPublished={done} />);
+  fireEvent.click(screen.getByText("Publish now"));
+  await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  expect(rpc).toHaveBeenCalledWith("publish_team", { p_data: first.snapshot.data });
+  expect(JSON.stringify(rpc.mock.calls)).not.toContain("local.png");
+});
+
+test("uses server totals in display order and only reveals them after a successful vote", async () => {
+  rpc.mockReset().mockResolvedValueOnce({ data: { id: "match", pair: [second, first] } })
+    .mockResolvedValueOnce({ error: { message: "lost response" } })
+    .mockResolvedValueOnce({ data: { team_a: "a", votes_a: 3, total: 4 } })
+    .mockResolvedValueOnce({ data: null });
+  render(<LiveRank catalog={dex} />);
+  const vote = await screen.findByLabelText("Vote for Second");
+  fireEvent.click(vote);
+  await screen.findByRole("alert");
+  expect(screen.queryByText("Your choice")).toBeNull();
+  expect(screen.queryByText(/%$/)).toBeNull();
+  fireEvent.click(vote);
+  await screen.findByText("Your choice");
+  expect(rpc).toHaveBeenCalledWith("cast_vote", { p_matchup: "match", p_winner: "b" });
+  expect(screen.getByText("25%").closest(".rank-card")).toHaveAttribute("data-picked","true");
+  expect(screen.getByText("4 votes in this matchup")).toBeVisible();
+  fireEvent.click(screen.getByText("Next matchup"));
+  expect(await screen.findByText(/No more matchups/)).toBeVisible();
+});
+
+test("profile shows the published snapshot, checks confirmation and refreshes after unpublishing", async () => {
+  rpc.mockReset().mockResolvedValueOnce({ data: [{ ...first, global_rank: 4, total: 11, wins: 8, losses: 2 }] })
+    .mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: [] });
+  const confirm = vi.spyOn(window,"confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  render(<Profile name="Trainer" catalog={dex} customize={vi.fn()} />);
+  expect(await screen.findByText("#4 / 11")).toBeVisible();
+  expect(screen.getByText("80%")).toBeVisible();
+  const portrait = screen.getByLabelText("Team portrait");
+  expect(portrait).toHaveAttribute("data-shadows","false");
+  expect(portrait.style.backgroundImage).toContain("sakura.svg");
+  fireEvent.click(screen.getByText("Unpublish"));
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(rpc).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByText("Unpublish"));
+  expect(await screen.findByText(/Publish your first team/)).toBeVisible();
+  expect(rpc).toHaveBeenCalledWith("unpublish_team", { p_team: "a" });
+});

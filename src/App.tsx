@@ -1,5 +1,10 @@
+import type { User } from "@supabase/supabase-js";
+import { Profile } from "./components/Profile";
+import { configured } from "./services/ranking";
+import { Rank, LiveRank } from "./components/Rank";
+import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
-import { SiteHeader } from "./components/SiteHeader";
+import { SiteHeader, type Page } from "./components/SiteHeader";
 import { useEffect, useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
@@ -27,11 +32,15 @@ export default function App() {
 }
 
 function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?: DexEntry[]; invalid?: boolean }) {
+  const [visitedRank, setVisitedRank] = useState(false);
+  const [page, setPage] = useState<Page>("customize");
+  const [user, setUser] = useState<User | null>(null);
+  const signedIn = !!user && !user.is_anonymous;
   const [activeSlot, setActiveSlot] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [menuState, setMenuState] = useState<MenuState>(null);
   const lineup = useTeam(initial);
-  const dex = usePokemon(pickerOpen || lineup.teamIds.size > 0, catalog);
+  const dex = usePokemon(page !== "customize" || pickerOpen || lineup.teamIds.size > 0, catalog);
   useEffect(() => {
     if (!lineup.shared && location.hash.startsWith("#team=")) history.replaceState(null, "", location.pathname + location.search);
   }, [lineup.shared]);
@@ -59,10 +68,33 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     if (lineup.place(pokemon, activeSlot)) setPickerOpen(false);
   }
 
+  function navigate(value: Page) {
+    if (value === "rank") setVisitedRank(true);
+    setPage(value);
+    setMenuState(null);
+    if (window.scrollY) window.scrollTo(0, 0);
+  }
+
   return (
     <>
-      <SiteHeader />
-      <main className="landing">
+      <SiteHeader page={page} dirty={lineup.menu.dirty} onNavigate={navigate} onSession={setUser} />
+      {page !== "customize" && !dex.list && <main className="landing">
+        {dex.failed ?
+          <div role="alert">Couldn’t load teams. <button className="landing-button" onClick={dex.clearError}>Retry</button></div> :
+          <p role="status">Loading teams...</p>}
+      </main>}
+      {dex.list && visitedRank && <main className="landing rank" hidden={page !== "rank"}>
+        {!configured ? <Rank catalog={dex.list} /> :
+          user ? <LiveRank key={user.id} catalog={dex.list} /> : <p>Waiting for a voting session...</p>}
+      </main>}
+      {dex.list && page === "profile" && <main className="landing">
+        {signedIn && user ? <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
+          name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Trainer profile"} /> :
+          <div className="build-intro"><h1>Trainer profile</h1>
+            <p>{configured ? "Sign in with Google to see your published teams and rankings." :
+              "Profiles are unavailable in demo mode."}</p></div>}
+      </main>}
+      <main className="landing" hidden={page !== "customize"}>
         <section id="build" aria-labelledby="build-title">
           <div className="build-intro">
             {invalid && <p role="alert">This team link is invalid. You can still build your own team.</p>}
@@ -74,7 +106,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
           </div>
           <div className="dex">
             <section className="panel">
-              <TeamPanel team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
+              <TeamPanel signedIn={signedIn} onPublished={() => navigate("profile")} team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
                 initialScene={initial?.scene} initialShadows={initial?.shadows}
                 menuState={menuState} setMenuState={setMenuState}
                 formation={lineup.formation} onFormation={lineup.selectFormation}

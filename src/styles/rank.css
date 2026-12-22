@@ -1,0 +1,82 @@
+.site-nav { flex-wrap: wrap; justify-content: center; }
+.site-nav button[aria-current=page] { color: #ffda53; }
+.site-nav [role=alert] { color: white; font-size: 13px; }
+.rank { max-width: 1200px; align-self: center; }
+.rank-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 44px;
+  position: relative;
+}
+.rank-card {
+  position: relative;
+  container-type: inline-size;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 0 5px var(--ink);
+  background: white;
+}
+.rank-card .portrait { height: 58cqi; box-shadow: none; border-radius: 15px; overflow: hidden; }
+.rank-card .member { pointer-events: none; }
+.rank-sprite { display: block; position: relative; height: 100%; background-size: 500% 500%; }
+.rank-card .portrait[data-shadows=true] .rank-sprite { filter: drop-shadow(0 3px 2px #23473044); }
+.rank-card > button { position: absolute; inset: 0; width: 100%; border-radius: inherit; }
+.rank-card[data-picked=true] { background: #ffda53; }
+.rank-caption {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px 0; min-height: 48px;
+  font-size: clamp(17px, 4cqi, 24px); letter-spacing: -.035em;
+}
+.rank-caption strong { margin-right: auto; font-weight: 850; }
+.rank-caption span { font-size: 13px; font-weight: 650; }
+.rank-meter { height: 6px; background: #19253620; border-radius: 8px; overflow: hidden; margin: 4px 8px; }
+.rank-meter i { display: block; height: 100%; background: var(--ink); transform-origin: left; }
+.versus {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%; rotate: -9deg;
+  display: grid; place-items: center; height: 68px; aspect-ratio: 1; border-radius: 50%;
+  color: white; background: var(--red); border: 3px solid var(--ink); box-shadow: 0 3px var(--ink);
+  font-size: 28px; font-weight: 950; font-style: italic; pointer-events: none;
+}
+.rank-footer { margin-top: 32px; text-align: center; }
+.rank-skip { min-width: 100px; min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) {
+  .rank-card:has(button:enabled:hover) { background: #ffedac; }
+}
+@media (max-width: 740px) {
+  .rank { max-width: 480px; padding: 16px 0 22px; }
+  .rank .build-intro { margin-bottom: 16px; }
+  .rank .build-intro p { font-size: 13px; }
+  .rank-pair { grid-template-columns: 1fr; gap: 24px; }
+  .rank-card { padding: 5px; }
+  .rank-card .portrait { height: min(54cqi, max(164px, 24svh)); }
+  .rank-caption { min-height: 32px; padding-top: 3px; }
+  .versus { height: 42px; font-size: 17px; border-width: 2px; }
+  .rank-footer { margin-top: 16px; }
+  .site-nav { row-gap: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rank-card[data-picked=true] { animation: pick-team .32s ease-out; }
+  .rank-meter i { animation: show-share .45s ease-out; }
+  @keyframes pick-team { 40% { transform: scale(1.025); } }
+  @keyframes show-share { from { transform: scaleX(0); } }
+}
+
+.rank-caption strong { overflow-wrap: anywhere; min-width: 0; }
+.rank-caption span, .rank-caption b { flex-shrink: 0; }
+.publish-box { width: 100%; padding: 14px; background: white; border-radius: 12px; }
+.publish-box form, .published-grid footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.publish-box p { width: 100%; }
+.published-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 26px; }
+.published-grid article { width: 100%; max-width: 620px; justify-self: center; }
+.published-grid h2 { font-size: 22px; font-weight: 850; overflow-wrap: anywhere; margin: 12px; }
+.published-grid dl { margin: 12px; }
+.published-grid dl div, .published-grid footer { display: flex; justify-content: space-between; padding: 6px 0; }
+.published-grid dl div { border-bottom: 1px solid #19253618; }
+.published-grid dd { font-weight: 750; }
+.published-grid footer { margin: 0 12px; }
+.rank-footer p { margin-bottom: 12px; }
+@media (max-width: 620px) {
+  .site-bar { justify-content: center; }
+  .site-nav { margin: auto; }
+}

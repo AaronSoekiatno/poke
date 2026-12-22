@@ -1,23 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DexEntry } from "../types";
+import { thumbnail } from "../services/thumbnail";
 import { TypeBadges } from "./TypeBadges";
 
 const gap = 9;
 const minWidth = 106;
 const rowHeight = 132 + gap;
 const overscan = 1;
-
-// Each sheet contains 5 × 5 high-density thumbnails in national number order.
-function thumbnail(id: number) {
-  const index = id - 1;
-  const sheet = Math.floor(index / 25);
-  const column = index % 5;
-  const row = Math.floor(index / 5) % 5;
-  return {
-    backgroundImage: `url("${import.meta.env.BASE_URL}thumbnails/v1/${sheet}.webp")`,
-    backgroundPosition: `${column * 25}% ${row * 25}%`,
-  };
-}
 
 interface ChoicesProps {
   matches: DexEntry[];

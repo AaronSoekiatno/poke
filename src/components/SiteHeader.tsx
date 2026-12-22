@@ -1,7 +1,18 @@
+import type { User } from "@supabase/supabase-js";
 import { useState, type MouseEvent } from "react";
 import { playHandheld } from "../services/handheldAudio";
+import { Account } from "./Account";
 
-export function SiteHeader() {
+export type Page = "customize" | "rank" | "profile";
+
+interface HeaderProps {
+  page: Page;
+  dirty: boolean;
+  onNavigate: (page: Page) => void;
+  onSession: (user: User | null) => void;
+}
+
+export function SiteHeader({ page, dirty, onNavigate, onSession }: HeaderProps) {
   const [refreshing, setRefreshing] = useState(false);
 
   function goHome(event: MouseEvent<HTMLAnchorElement>) {
@@ -30,10 +41,10 @@ export function SiteHeader() {
           <span aria-live="polite">{refreshing ? "Refreshing…" : <>ratemy<span>poké</span></>}</span>
         </a>
         <nav className="site-nav" aria-label="Main navigation">
-          <button type="button" onClick={() => document.getElementById("build")?.scrollIntoView()}>
-            Customize
-          </button>
-          <button type="button" disabled>Rank</button>
+          {(["customize", "rank", "profile"] as const).map(tab =>
+            <button type="button" key={tab} aria-current={page === tab ? "page" : undefined}
+              onClick={() => onNavigate(tab)}>{tab[0].toUpperCase() + tab.slice(1)}</button>)}
+          <Account ranking={page === "rank"} dirty={dirty} onSession={onSession} />
         </nav>
       </div>
     </header>

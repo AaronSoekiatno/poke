@@ -9,7 +9,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; base-uri 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/; manifest-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+          "value": "default-src 'none'; base-uri 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/; manifest-src 'self'; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'"
         },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },

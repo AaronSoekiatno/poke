@@ -1,7 +1,7 @@
 let context: AudioContext | undefined;
 const sounds = new Map<string, AudioBuffer>();
 
-function makeSound(audio: AudioContext, effect: "arrow" | "title") {
+function makeSound(audio: AudioContext, effect: "arrow" | "title" | "vote") {
   const rate = audio.sampleRate;
   const buffer = audio.createBuffer(1, Math.ceil(rate * (effect === "arrow" ? 0.041 : 0.574)), rate);
   const samples = buffer.getChannelData(0);
@@ -25,6 +25,9 @@ function makeSound(audio: AudioContext, effect: "arrow" | "title") {
     tone(0, 0, 0.015, 0.25, "noise");
     tone(0, 670, 0.041, 0.45, "sine", 240);
     tone(0.012, 1210, 0.022, 0.14, "triangle");
+  } else if (effect === "vote") {
+    tone(0, 784, 0.11, 0.27, "triangle");
+    tone(0.075, 1175, 0.23, 0.24, "triangle");
   } else {
     [523, 659, 784, 1047].forEach((hz, i) => {
       const start = i * 0.078;
@@ -35,7 +38,7 @@ function makeSound(audio: AudioContext, effect: "arrow" | "title") {
   return buffer;
 }
 
-export function playHandheld(effect: "arrow" | "title") {
+export function playHandheld(effect: "arrow" | "title" | "vote") {
   if (typeof AudioContext === "undefined") return;
   try {
     const audio = context ??= new AudioContext();
