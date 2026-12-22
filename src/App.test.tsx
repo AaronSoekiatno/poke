@@ -27,7 +27,7 @@ test("a shared team with a matching name opens as a separate copy and can be cle
     render(<App />);
     expect(await screen.findByLabelText("Slot 1, Pikachu")).toBeVisible();
     expect(screen.getByText("Leader")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Publish team" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Publish team" })).toBeVisible();
     expect(screen.queryByRole("switch", { name: "Shadows" })).toBeNull();
     expect(screen.getByLabelText("Team portrait").style.backgroundImage).toContain("stadium.svg");
     fireEvent.click(screen.getByRole("button", { name: "Save team" }));
@@ -58,14 +58,14 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 
-test("cycles portrait backgrounds without changing positions or the saved team", async () => {
+test("saves the selected background per team and restores it after a reload", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
     ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]
   }));
   const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png", position: { x: 15, y: 25 } };
-  const raw = JSON.stringify([{ name: "Kanto", team: [member, null, null, null, null, null] }]);
+  const raw = JSON.stringify([{ name: "Kanto", team: [member, null, null, null, null, null] }, { ...saved, name: "Blue" }]);
   localStorage.setItem("pokemonTeams", raw);
-  render(<App />);
+  const view = render(<App />);
   load("Kanto");
   await screen.findByText("electric");
   const portrait = screen.getByRole("group", { name: "Team portrait" });
@@ -78,6 +78,23 @@ test("cycles portrait backgrounds without changing positions or the saved team",
     expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "15%", top: "25%" });
   }
   expect(localStorage.getItem("pokemonTeams")).toBe(raw);
+  fireEvent.click(change);
+  fireEvent.click(change);
+  fireEvent.click(screen.getByRole("button", { name: "Save team" }));
+  expect(JSON.parse(localStorage.getItem("pokemonTeams")!)[0].scene).toBe(2);
+  expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
+  load("Blue");
+  expect(portrait.style.backgroundImage).toContain("field.svg");
+  view.unmount();
+  render(<App />);
+  load("Kanto");
+  await screen.findByText("electric");
+  expect(screen.getByLabelText("Team portrait").style.backgroundImage).toContain("sakura.svg");
+  fireEvent.click(screen.getByLabelText("Change background"));
+  fireEvent.click(screen.getByRole("button", { name: "Save team" }));
+  load("Blue");
+  load("Kanto");
+  expect(screen.getByLabelText("Team portrait").style.backgroundImage).toContain("field.svg");
 });
 
 test("dismisses the save dropdown without saving", () => {

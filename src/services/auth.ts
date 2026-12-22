@@ -4,7 +4,7 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export const client = url && key?.startsWith("sb_publishable_")
-  ? createClient(url, key, { auth: { detectSessionInUrl: false } }) : null;
+  ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
 
 let pending: Promise<void> | undefined;
 
@@ -21,4 +21,14 @@ async function ensureSession() {
     const result = await client.auth.signInAnonymously();
     if (result.error) throw result.error;
   }
+}
+
+export async function emailAuth(email: string, password: string, register: boolean) {
+  if (!client) throw new Error("Accounts unavailable");
+  // Finish any guest sign-in before replacing the session.
+  await pending?.catch(() => {});
+  const credentials = { email: email.trim(), password };
+  return register
+    ? client.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin + location.pathname } })
+    : client.auth.signInWithPassword(credentials);
 }

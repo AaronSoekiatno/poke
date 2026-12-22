@@ -20,13 +20,23 @@ const first = { id: "a", snapshot: { data: teamData(team) } };
 const second = { id: "b", snapshot: { data: teamData({ ...team, name: "Second", team: dex.slice(6) }) } };
 
 test("publishing requires six members and sends the portrait without image URLs", async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
   rpc.mockReset().mockResolvedValue({ data: "a" });
   const done = vi.fn();
-  const view = render(<Publish snapshot={{...team, team: dex.slice(0, 5)}} onPublished={done} />);
+  const view = render(<Publish signedIn={false} snapshot={team} onPublished={done} />);
   fireEvent.click(screen.getByText("Publish team"));
+  expect(screen.getByRole("dialog", { name: "Sign in to publish" })).toBeVisible();
+  fireEvent.click(screen.getByLabelText("Close sign-in"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByText("Publish team"));
+  expect(screen.queryByText("Publish now")).toBeNull();
+  expect(rpc).not.toHaveBeenCalled();
+  view.rerender(<Publish signedIn snapshot={{...team, team: dex.slice(0, 5)}} onPublished={done} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText(/Choose six/)).toBeVisible();
   expect(rpc).not.toHaveBeenCalled();
-  view.rerender(<Publish snapshot={team} onPublished={done} />);
+  view.rerender(<Publish signedIn snapshot={team} onPublished={done} />);
   fireEvent.click(screen.getByText("Publish now"));
   await waitFor(() => expect(done).toHaveBeenCalledOnce());
   expect(rpc).toHaveBeenCalledWith("publish_team", { p_data: first.snapshot.data });

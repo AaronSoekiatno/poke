@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useRef } from "react";
 import type { DexEntry, Team } from "../types";
 import { TeamMenu, type MenuControls, type TeamMenuProps } from "./TeamMenu";
 import { portraitFile } from "../services/exportPortrait";
@@ -15,7 +15,8 @@ const Publish = lazy(() => import("./Publish").then(module => ({ default: module
 interface Props extends MenuControls {
   signedIn: boolean;
   onPublished: () => void;
-  initialScene?: number;
+  scene: number;
+  onChangeBackground: () => void;
   team: Team;
   catalog: DexEntry[] | null;
   onMove: (team: Team) => void;
@@ -28,9 +29,8 @@ interface Props extends MenuControls {
   onStart: () => void;
 }
 
-export function TeamPanel({ signedIn, onPublished, initialScene, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
+export function TeamPanel({ signedIn, onPublished, scene, onChangeBackground, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
   const avatarWidth = 0.14 * avatarSize / 100;
-  const [scene, setScene] = useState(initialScene ?? 0);
   const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
   const hasMembers = team.some(Boolean);
@@ -58,7 +58,7 @@ export function TeamPanel({ signedIn, onPublished, initialScene, menuState, setM
         {hasMembers && <FormationCarousel formation={formation} onSelect={onFormation} />}
         <div className="portrait-controls">
           <button className="change-background" aria-label="Change background" title="Change background"
-            onClick={() => setScene(current => (current + 1) % backgrounds.length)}>
+            onClick={onChangeBackground}>
             <img alt="" src={import.meta.env.BASE_URL + background.file} />
             <span aria-live="polite">{background.name}</span>
             <span aria-hidden="true">&#x21bb;</span>
@@ -73,9 +73,9 @@ export function TeamPanel({ signedIn, onPublished, initialScene, menuState, setM
             {menu.isSaved && !menu.dirty ? "Saved" : "Save team"}
           </button>
           <SharePortrait snapshot={snapshot} renderFile={renderFile} />
-          {signedIn && <Suspense fallback={null}>
-            <Publish snapshot={snapshot} onPublished={onPublished} />
-          </Suspense>}
+          <Suspense fallback={null}>
+            <Publish signedIn={signedIn} snapshot={snapshot} onPublished={onPublished} />
+          </Suspense>
         </div>
       )}
     </div>

@@ -66,11 +66,12 @@ test("skip without progress, keep voting past the goal and preserve both homepag
   home.scrollIntoView = vi.fn();
   builder.scrollIntoView = vi.fn();
   fireEvent.click(screen.getByText("Customize"));
-  expect(builder.scrollIntoView).toHaveBeenCalled();
+  expect(builder.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
   expect(screen.getByText("Your choice")).toBeVisible();
   expect(screen.getByText("Tournament stadium")).toBeVisible();
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
   fireEvent.click(screen.getByText("Rank"));
-  expect(home.scrollIntoView).toHaveBeenCalled();
+  expect(home.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "instant" });
   expect(screen.getByText("Your choice")).toBeVisible();
   fireEvent.click(screen.getByText("Next matchup"));
   expect(await screen.findByLabelText("Vote for c0")).toBeEnabled();

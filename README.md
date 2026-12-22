@@ -19,7 +19,7 @@ The sheets ship with the app. To refresh the artwork, change the version directo
 To enable the live pool, follow these steps.
 
 1. Apply any missing SQL files in `supabase/migrations` in filename order. After the initial ranking schema and functions, the starter migrations add 79 trainer teams and ratings. `20261221000500_daily_vote_count.sql` adds a private vote count for the current voter.
-2. Enable anonymous sign-ins in Supabase Auth.
+2. Enable anonymous sign-ins and the Email provider in Supabase Auth. Enable email confirmation and allow the development and production URLs as redirect destinations for confirmation links.
 3. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` to the project URL and `VITE_SUPABASE_PUBLISHABLE_KEY` to the public key beginning with `sb_publishable_`. Never use a secret or service role key. Restart Vite. Set the same values before building for production. For a custom Supabase domain, also allow its origin in the Vercel connect-src directive.
 4. Open **Rank** in a private browser session. Check that two trainer teams appear and **Skip** loads another pair. Return to **Customize** and check that local saves remain.
 
@@ -37,7 +37,7 @@ Rank requires at least two active teams outside the voter's account. Each pair a
 
 Each published snapshot stays fixed. Unpublishing retires its rating and removes it from matchmaking. Republishing starts a new record. Share links contain a copy that remains accessible after unpublishing.
 
-The app offers no account sign-in. Profile, publishing and sign-out controls appear only for existing registered sessions. Clearing browser storage can create a new guest identity. Before a wide launch, add abuse monitoring, rate limits and moderation for public names. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
+Open **Profile** or **Publish team** to create an account or sign in with email and password. Confirm your email before signing in. Only registered accounts can publish. Guest voting and registered accounts have separate voting histories. Clearing browser storage can create a new guest identity. Before a wide launch, add abuse monitoring, rate limits and moderation for public names. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
 
 ## Hosting
 

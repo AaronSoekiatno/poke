@@ -15,6 +15,7 @@ export type Team = ((Pokemon & { position?: Position; scale?: number; airborne?:
 export type SavedTeam = {
   name: string;
   team: Team;
+  scene?: number;
   formation?: import("./services/formations").Formation;
   avatarSize?: number;
   trainer?: import("./services/trainer").Trainer;

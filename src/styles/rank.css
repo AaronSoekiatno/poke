@@ -89,6 +89,46 @@
 .publish-box { width: 100%; padding: 14px; background: white; border-radius: 12px; }
 .publish-box form, .published-grid footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .publish-box p { width: 100%; }
+html:has(.publish-login[open]) { overflow: hidden; }
+.publish-login {
+  width: min(410px, 92vw);
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  color: var(--ink);
+  box-shadow: 0 4px var(--ink);
+}
+.publish-login::backdrop { background: #101826ad; }
+.publish-login h2 { padding-right: 34px; }
+.login-close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 40px;
+  height: 40px;
+  font-size: 26px;
+  border-radius: 50%;
+}
+.login-close:hover { background: #19253610; }
+.email-form {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 410px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 30px);
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 4px var(--ink);
+  background: white;
+}
+.email-form h2 { font-size: 24px; font-weight: 850; letter-spacing: -.04em; }
+.email-form p { font-size: 14px; color: #536479; }
+.email-form label { display: grid; gap: 5px; font-weight: 700; font-size: 14px; }
+.email-form input { min-width: 0; width: 100%; padding: 10px; border: 1px solid #8995a4; border-radius: 8px; font-size: 16px; }
+.email-form [role=alert] { color: #a51b32; }
+.email-form [role=status] { color: #076543; }
 .published-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 26px; }
 .published-grid article { width: 100%; max-width: 620px; justify-self: center; }
 .published-grid h2 { font-size: 22px; font-weight: 850; overflow-wrap: anywhere; margin: 12px; }

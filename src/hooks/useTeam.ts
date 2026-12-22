@@ -2,7 +2,7 @@ import { useState } from "react";
 import { loadTeams, storeTeams } from "../services/teamStorage";
 import type { Pokemon, SavedTeam, Team } from "../types";
 import { names, smart, type Formation } from "../services/formations";
-import type { SharedTeam } from "../services/teamLink";
+import { backgrounds, type SharedTeam } from "../services/teamLink";
 import { isTrainer, type Trainer } from "../services/trainer";
 
 export function useTeam(initial?: SharedTeam) {
@@ -10,6 +10,7 @@ export function useTeam(initial?: SharedTeam) {
   const [formation, setFormation] = useState<Formation | null>(initial ? initial.formation : smart);
   const [avatarSize, setAvatarSize] = useState(initial?.avatarSize ?? 90);
   const [trainer, setTrainer] = useState(initial?.trainer);
+  const [scene, setScene] = useState(initial?.scene ?? 0);
   const [savedTeams, setSavedTeams] = useState<SavedTeam[]>(loadTeams);
   const [selectedName, setSelectedName] = useState(() => {
     const name = initial?.name.trim() ?? "";
@@ -42,6 +43,11 @@ export function useTeam(initial?: SharedTeam) {
     setDirty(true);
   }
 
+  function cycleBackground() {
+    setScene(current => (current + 1) % backgrounds.length);
+    setDirty(true);
+  }
+
   function selectFormation(next: Formation) {
     setFormation(next);
     setDirty(true);
@@ -70,6 +76,8 @@ export function useTeam(initial?: SharedTeam) {
       return member;
     }) ?? Array(6).fill(null);
     setTeam(members);
+    const background = selected?.scene ?? 0;
+    setScene(Number.isInteger(background) && backgrounds[background] ? background : 0);
     setTrainer(isTrainer(selected?.trainer) ? selected.trainer : undefined);
     const size = selected?.avatarSize;
     setAvatarSize(typeof size === "number" && Number.isInteger(size) && size >= 50 && size <= 150
@@ -120,6 +128,7 @@ export function useTeam(initial?: SharedTeam) {
     const record = {
       name, team, formation: teamIds.size ? formation ?? undefined : undefined,
       avatarSize: avatarSize === 90 ? undefined : avatarSize,
+      scene: scene === 0 ? undefined : scene,
       trainer,
     };
     const next = isSaved
@@ -140,6 +149,7 @@ export function useTeam(initial?: SharedTeam) {
   }
 
   return {
+    scene, cycleBackground,
     team, teamIds, place, move, formation, selectFormation, avatarSize, trainer, applyAvatar, storageError, shared,
     menu: { selectedName, savedTeams, dirty, isSaved, nameError, newTeam, renameTeam, saveTeam, loadTeam, deleteTeam },
   };

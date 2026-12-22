@@ -14,8 +14,7 @@ interface HeaderProps {
 
 export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
   const [refreshing, setRefreshing] = useState(false);
-  const tabs: Page[] = ["rank", "customize"];
-  if (user && !user.is_anonymous) tabs.push("profile");
+  const tabs: Page[] = ["rank", "customize", "profile"];
 
   function goHome(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;

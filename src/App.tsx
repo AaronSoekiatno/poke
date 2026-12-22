@@ -14,6 +14,7 @@ import { useTeam } from "./hooks/useTeam";
 import type { DexEntry, Pokemon } from "./types";
 import { readTeamLink, type SharedTeam } from "./services/teamLink";
 
+const EmailForm = lazy(() => import("./components/EmailForm"));
 const Profile = lazy(() => import("./components/Profile").then(module => ({ default: module.Profile })));
 
 export default function App() {
@@ -39,9 +40,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
   const profile = page === "profile";
   const [user, setUser] = useState<User | null>(null);
   const signedIn = !!user && !user.is_anonymous;
-  useEffect(() => {
-    if (page === "profile" && !signedIn) setPage("rank");
-  }, [page, signedIn]);
+
   const [activeSlot, setActiveSlot] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [menuState, setMenuState] = useState<MenuState>(null);
@@ -74,14 +73,17 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     if (lineup.place(pokemon, activeSlot)) setPickerOpen(false);
   }
 
-  function scrollToSection(value: Page) {
+  const returningFromProfile = useRef(false);
+  function scrollToSection(value: Page, animate = false) {
     const target = value === "customize" ? builder.current : home.current;
-    target?.scrollIntoView?.({ block: "start" });
+    const smooth = animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target?.scrollIntoView?.({ block: "start", behavior: smooth ? "smooth" : "instant" });
   }
 
   // Wait until the homepage is visible when returning from Profile.
   useLayoutEffect(() => {
     if (profile) {
+      returningFromProfile.current = true;
       if (window.scrollY) window.scrollTo(0, 0);
       return;
     }
@@ -90,7 +92,8 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
       home.current?.style.setProperty("--header-height", header.offsetHeight + "px");
     }
     measure();
-    scrollToSection(page);
+    scrollToSection(page, returningFromProfile.current);
+    returningFromProfile.current = false;
     function trackSection() {
       if (!builder.current) return;
       const top = builder.current.getBoundingClientRect().top;
@@ -106,18 +109,22 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
   }, [profile]);
 
   function navigate(value: Page) {
-    setPage(value);
     setMenuState(null);
-    if (!profile && value !== "profile") scrollToSection(value);
+    if (profile || value === "profile") setPage(value);
+    else scrollToSection(value, true);
   }
 
   return (
     <>
       <SiteHeader page={page} user={user} onNavigate={navigate} onSession={setUser} />
-      {dex.list && page === "profile" && signedIn && <main className="landing">
+      {profile && <main className="landing">
         <Suspense fallback={<p role="status">Loading profile…</p>}>
-          <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
-            name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Trainer profile"} />
+          {!configured ? <p>Accounts are currently unavailable.</p> :
+            !signedIn ? <EmailForm /> :
+            dex.failed ? <button className="landing-button" onClick={dex.clearError}>Retry loading teams</button> :
+            !dex.list ? <p role="status">Loading teams…</p> :
+            <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
+            name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : user.email || "Trainer profile"} />}
         </Suspense>
       </main>}
       <main className="home" ref={home} hidden={profile}>
@@ -139,7 +146,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
           <div className="dex">
             <section className="panel">
               <TeamPanel signedIn={signedIn} onPublished={() => navigate("profile")} team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
-                initialScene={initial?.scene}
+                scene={lineup.scene} onChangeBackground={lineup.cycleBackground}
                 menuState={menuState} setMenuState={setMenuState}
                 formation={lineup.formation} onFormation={lineup.selectFormation}
                 avatarSize={lineup.avatarSize} trainer={lineup.trainer} onAvatar={lineup.applyAvatar}

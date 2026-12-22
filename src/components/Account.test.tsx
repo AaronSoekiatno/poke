@@ -10,6 +10,8 @@ const auth = vi.hoisted(() => ({
   }),
   getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
   signInAnonymously: vi.fn().mockResolvedValue({ error: null }),
+  signUp: vi.fn(),
+  signInWithPassword: vi.fn(),
   signOut: vi.fn().mockResolvedValue({ error: null }),
 }));
 vi.hoisted(() => {
@@ -20,7 +22,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({
   auth, rpc: async (method: string) => ({ data: method === "daily_vote_count" ? 0 : null }),
 }) }));
 
-test("guests only see Customize and Rank and can retry a failed voting session", async () => {
+test("guests see Profile and can retry a failed voting session", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   auth.signInAnonymously.mockRejectedValueOnce(new Error("offline")).mockImplementationOnce(async () => {
     const [notify] = auth.onAuthStateChange.mock.lastCall!;
@@ -30,15 +32,44 @@ test("guests only see Customize and Rank and can retry a failed voting session",
   render(<App />);
   const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
   const tabs = () => nav.getAllByRole("button").map(button => button.textContent);
-  expect(tabs()).toEqual(["Rank", "Customize"]);
+  expect(tabs()).toEqual(["Rank", "Customize", "Profile"]);
   expect(nav.getByText("Rank")).toHaveAttribute("aria-current", "page");
   fireEvent.click(await nav.findByText("Retry"));
   expect(await screen.findByText(/No more matchups/)).toBeVisible();
   expect(auth.signInAnonymously).toHaveBeenCalledTimes(2);
-  expect(tabs()).toEqual(["Rank", "Customize"]);
+  expect(tabs()).toEqual(["Rank", "Customize", "Profile"]);
 });
 
-test("an existing registered session can sign out from Profile and return to Rank", async () => {
+test("email registration waits for confirmation and password sign-in opens Profile", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  auth.signUp.mockResolvedValueOnce({ data: { session: null }, error: null });
+  auth.signInWithPassword.mockResolvedValueOnce({ error: { code: "email_not_confirmed" } })
+    .mockImplementationOnce(async () => {
+      const [notify] = auth.onAuthStateChange.mock.lastCall!;
+      notify("SIGNED_IN", { user: { id: "trainer", email: "trainer@example.com", is_anonymous: false } });
+      return { data: { session: {} }, error: null };
+    });
+  render(<App />);
+  fireEvent.click(screen.getByText("Profile"));
+  fireEvent.click(await screen.findByText("Create account"));
+  function fill() {
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "trainer@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+  }
+  fill();
+  fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+  expect(await screen.findByText(/Check your inbox/)).toBeVisible();
+  expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "trainer@example.com" }));
+  fill();
+  fireEvent.click(screen.getByText("Sign in"));
+  expect(await screen.findByText(/Confirm your email/)).toBeVisible();
+  expect(screen.queryByText("My published teams")).toBeNull();
+  fireEvent.click(screen.getByText("Sign in"));
+  expect(await screen.findByText("My published teams")).toBeVisible();
+  expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "trainer@example.com", password: "test-password" });
+});
+
+test("an existing registered session can sign out from Profile and see the email form", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   auth.onAuthStateChange.mockImplementationOnce(notify => {
     notify("INITIAL_SESSION", { user: { id: "trainer", is_anonymous: false } });
@@ -52,7 +83,6 @@ test("an existing registered session can sign out from Profile and return to Ran
   fireEvent.click(screen.getByText("Profile"));
   expect(await screen.findByText("My published teams")).toBeVisible();
   fireEvent.click(screen.getByText("Sign out"));
-  await waitFor(() => expect(screen.getByText("Rank")).toHaveAttribute("aria-current", "page"));
-  expect(screen.queryByText("Profile")).toBeNull();
+  expect(await screen.findByLabelText("Email")).toBeVisible();
   expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
 });
