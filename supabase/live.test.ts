@@ -85,6 +85,9 @@ test("live ranking across registered and anonymous identities", async () => {
     await db.exec("reset role");
     await db.exec(seed);
     await db.exec(readFileSync("supabase/migrations/20261221000500_daily_vote_count.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261221000600_starter_backgrounds.sql", "utf8"));
+    expect((await db.query("select snapshot->'data' as data from teams where id = $1", [a])).rows)
+      .toEqual([{ data: data("First") }]);
     const today = () => call("daily_vote_count", "America/Los_Angeles");
     await db.exec("set role anon");
     await expect(today()).rejects.toThrow(/permission denied/);
@@ -102,13 +105,16 @@ test("live ranking across registered and anonymous identities", async () => {
     `)).rows;
     expect(rows).toHaveLength(79);
     const dex = catalog.map(p => ({ ...p, imageUrl: "" }));
+    const scenes = [0, 0, 0];
     const lineups = rows.map(row => {
       const entry = readTeamData(row.data, dex);
       expect(entry?.name).toBe(row.name);
       expect(entry?.team.every(Boolean)).toBe(true);
+      scenes[entry!.scene]++;
       return entry!.team.map(p => p!.id).sort((x, y) => x - y).join(",");
     });
     expect(new Set(lineups).size).toBe(79);
+    expect(scenes).toEqual([27, 26, 26]);
     await login(bob);
     expect(await today()).toBe(0);
     expect(await profile()).toMatchObject([{ id: b, losses: 2, total: 81 }]);
