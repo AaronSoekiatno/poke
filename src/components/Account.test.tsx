@@ -30,16 +30,15 @@ test("guests only see Customize and Rank and can retry a failed voting session",
   render(<App />);
   const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
   const tabs = () => nav.getAllByRole("button").map(button => button.textContent);
-  expect(tabs()).toEqual(["Customize", "Rank"]);
-  expect(auth.getSession).not.toHaveBeenCalled();
-  fireEvent.click(nav.getByText("Rank"));
+  expect(tabs()).toEqual(["Rank", "Customize"]);
+  expect(nav.getByText("Rank")).toHaveAttribute("aria-current", "page");
   fireEvent.click(await nav.findByText("Retry"));
   expect(await screen.findByText(/No more matchups/)).toBeVisible();
   expect(auth.signInAnonymously).toHaveBeenCalledTimes(2);
-  expect(tabs()).toEqual(["Customize", "Rank"]);
+  expect(tabs()).toEqual(["Rank", "Customize"]);
 });
 
-test("an existing registered session can sign out from Profile and return to Customize", async () => {
+test("an existing registered session can sign out from Profile and return to Rank", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   auth.onAuthStateChange.mockImplementationOnce(notify => {
     notify("INITIAL_SESSION", { user: { id: "trainer", is_anonymous: false } });
@@ -53,7 +52,7 @@ test("an existing registered session can sign out from Profile and return to Cus
   fireEvent.click(screen.getByText("Profile"));
   expect(await screen.findByText("My published teams")).toBeVisible();
   fireEvent.click(screen.getByText("Sign out"));
-  await waitFor(() => expect(screen.getByText("Customize")).toHaveAttribute("aria-current", "page"));
+  await waitFor(() => expect(screen.getByText("Rank")).toHaveAttribute("aria-current", "page"));
   expect(screen.queryByText("Profile")).toBeNull();
   expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
 });

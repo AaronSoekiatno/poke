@@ -14,7 +14,7 @@ interface HeaderProps {
 
 export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
   const [refreshing, setRefreshing] = useState(false);
-  const tabs: Page[] = ["customize", "rank"];
+  const tabs: Page[] = ["rank", "customize"];
   if (user && !user.is_anonymous) tabs.push("profile");
 
   function goHome(event: MouseEvent<HTMLAnchorElement>) {
@@ -46,7 +46,7 @@ export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
           {tabs.map(tab =>
             <button type="button" key={tab} aria-current={page === tab ? "page" : undefined}
               onClick={() => onNavigate(tab)}>{tab[0].toUpperCase() + tab.slice(1)}</button>)}
-          <Account ranking={page === "rank"} user={user} onSession={onSession} />
+          <Account ranking={page !== "profile"} user={user} onSession={onSession} />
         </nav>
       </div>
     </header>

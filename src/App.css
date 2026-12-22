@@ -16,7 +16,17 @@ body {
   grid-template: auto 1fr / minmax(0,1fr);
   min-height: 100svh;
 }
+.home, #build { scroll-margin-top: var(--header-height, 67px); }
+.home .landing {
+  margin-inline: auto;
+  min-height: calc(100svh - var(--header-height, 67px));
+}
+.home .rank { display: flex; flex-direction: column; justify-content: center; }
+#build { border-top: 1px solid #19253624; }
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 110;
   background: var(--ink);
   border-bottom: 3px solid var(--red);
 }

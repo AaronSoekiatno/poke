@@ -38,7 +38,7 @@ test("without Supabase, Rank never offers simulated matchups", async () => {
   }
 });
 
-test("skip without progress, keep voting past the goal and preserve both views across tabs", async () => {
+test("skip without progress, keep voting past the goal and preserve both homepage sections", async () => {
   vi.mocked(ranking.nextMatch).mockResolvedValueOnce(match("a")).mockResolvedValueOnce(match("b"))
     .mockResolvedValueOnce(match("c"));
   vi.mocked(ranking.dailyVoteCount).mockResolvedValueOnce(20).mockResolvedValue(21);
@@ -47,7 +47,6 @@ test("skip without progress, keep voting past the goal and preserve both views a
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "Change background" }));
-  fireEvent.click(screen.getByText("Rank"));
   const [first] = await screen.findAllByRole("button", { name: /^Vote for/ });
   expect(screen.queryByText(/%$/)).toBeNull();
   fireEvent.click(screen.getByText("Skip"));
@@ -62,9 +61,16 @@ test("skip without progress, keep voting past the goal and preserve both views a
   expect(sound).toHaveBeenCalledWith("vote");
   expect(right).toBeDisabled();
   expect(screen.getAllByText(/^\d+%$/).reduce((sum, el) => sum + parseInt(el.textContent!), 0)).toBe(100);
+  const home = screen.getByRole("main");
+  const builder = document.getElementById("build")!;
+  home.scrollIntoView = vi.fn();
+  builder.scrollIntoView = vi.fn();
   fireEvent.click(screen.getByText("Customize"));
+  expect(builder.scrollIntoView).toHaveBeenCalled();
+  expect(screen.getByText("Your choice")).toBeVisible();
   expect(screen.getByText("Tournament stadium")).toBeVisible();
   fireEvent.click(screen.getByText("Rank"));
+  expect(home.scrollIntoView).toHaveBeenCalled();
   expect(screen.getByText("Your choice")).toBeVisible();
   fireEvent.click(screen.getByText("Next matchup"));
   expect(await screen.findByLabelText("Vote for c0")).toBeEnabled();

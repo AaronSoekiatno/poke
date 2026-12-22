@@ -44,7 +44,7 @@ export function Rank({ catalog }: { catalog: DexEntry[] }) {
     <button className="landing-button" onClick={() => load()}>Try again</button>
   </div>;
   if (!match) return <p role="status">Loading matchup...</p>;
-  return <MatchView key={match.id} pair={match.pair} catalog={catalog} count={count} advance={() => load(match.id)}
+  return <MatchView key={match.id} pair={match.pair} catalog={catalog} count={count} focusFirst={!!request.previous} advance={() => load(match.id)}
     submit={async side => {
       const result = await vote(match, side);
       setLastVote(match.id);
@@ -57,8 +57,8 @@ export function Rank({ catalog }: { catalog: DexEntry[] }) {
 }
 
 type Result = { left: number; total: number };
-function MatchView({ pair, catalog, count, submit, advance }: {
-  pair: SharedTeam[]; catalog: DexEntry[]; count: number | null | undefined;
+function MatchView({ pair, catalog, count, focusFirst, submit, advance }: {
+  pair: SharedTeam[]; catalog: DexEntry[]; count: number | null | undefined; focusFirst: boolean;
   submit: (side: number) => Promise<Result>; advance: () => void;
 }) {
   const [result, setResult] = useState<(Result & { side: number })>();
@@ -70,8 +70,8 @@ function MatchView({ pair, catalog, count, submit, advance }: {
   const left = result?.left ?? 0;
   useEffect(() => {
     if (result) action.current?.focus({ preventScroll: true });
-    else first.current?.focus({ preventScroll: true });
-  }, [result]);
+    else if (focusFirst) first.current?.focus({ preventScroll: true });
+  }, [result, focusFirst]);
 
   async function choose(side: number) {
     if (busy || result) return;

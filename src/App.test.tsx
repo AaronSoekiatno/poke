@@ -4,6 +4,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import App from "./App";
 import { teamLink } from "./services/teamLink";
 
+vi.mock("./services/auth", () => ({ client: null }));
+
 const saved = { name: "Kanto", team: Array(6).fill(null) };
 
 function openTeamMenu() {

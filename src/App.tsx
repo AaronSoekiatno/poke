@@ -4,7 +4,7 @@ import { Rank } from "./components/Rank";
 import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
 import { PokemonPickerModal } from "./components/PokemonPickerModal";
@@ -33,18 +33,20 @@ export default function App() {
 }
 
 function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?: DexEntry[]; invalid?: boolean }) {
-  const [visitedRank, setVisitedRank] = useState(false);
-  const [page, setPage] = useState<Page>("customize");
+  const [page, setPage] = useState<Page>(catalog ? "customize" : "rank");
+  const home = useRef<HTMLElement>(null);
+  const builder = useRef<HTMLElement>(null);
+  const profile = page === "profile";
   const [user, setUser] = useState<User | null>(null);
   const signedIn = !!user && !user.is_anonymous;
   useEffect(() => {
-    if (page === "profile" && !signedIn) setPage("customize");
+    if (page === "profile" && !signedIn) setPage("rank");
   }, [page, signedIn]);
   const [activeSlot, setActiveSlot] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [menuState, setMenuState] = useState<MenuState>(null);
   const lineup = useTeam(initial);
-  const dex = usePokemon(page !== "customize" || pickerOpen || lineup.teamIds.size > 0, catalog);
+  const dex = usePokemon(configured || pickerOpen || lineup.teamIds.size > 0, catalog);
   useEffect(() => {
     if (!lineup.shared && location.hash.startsWith("#team=")) history.replaceState(null, "", location.pathname + location.search);
   }, [lineup.shared]);
@@ -72,36 +74,63 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     if (lineup.place(pokemon, activeSlot)) setPickerOpen(false);
   }
 
+  function scrollToSection(value: Page) {
+    const target = value === "customize" ? builder.current : home.current;
+    target?.scrollIntoView?.({ block: "start" });
+  }
+
+  // Wait until the homepage is visible when returning from Profile.
+  useLayoutEffect(() => {
+    if (profile) {
+      if (window.scrollY) window.scrollTo(0, 0);
+      return;
+    }
+    const header = document.querySelector<HTMLElement>(".site-header")!;
+    function measure() {
+      home.current?.style.setProperty("--header-height", header.offsetHeight + "px");
+    }
+    measure();
+    scrollToSection(page);
+    function trackSection() {
+      if (!builder.current) return;
+      const top = builder.current.getBoundingClientRect().top;
+      setPage(top <= header.offsetHeight + window.innerHeight * 0.3 ? "customize" : "rank");
+    }
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(header);
+    window.addEventListener("scroll", trackSection, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", trackSection);
+    };
+  }, [profile]);
+
   function navigate(value: Page) {
-    if (value === "rank") setVisitedRank(true);
     setPage(value);
     setMenuState(null);
-    if (window.scrollY) window.scrollTo(0, 0);
+    if (!profile && value !== "profile") scrollToSection(value);
   }
 
   return (
     <>
       <SiteHeader page={page} user={user} onNavigate={navigate} onSession={setUser} />
-      {page !== "customize" && !dex.list && <main className="landing">
-        {dex.failed ?
-          <div role="alert">Couldn’t load teams. <button className="landing-button" onClick={dex.clearError}>Retry</button></div> :
-          <p role="status">Loading teams...</p>}
-      </main>}
-      {dex.list && visitedRank && <main className="landing rank" hidden={page !== "rank"}>
-        {!configured ? <p role="status">Ranking is currently unavailable.</p> :
-          user ? <Rank key={user.id} catalog={dex.list} /> : <p>Waiting for a voting session...</p>}
-      </main>}
       {dex.list && page === "profile" && signedIn && <main className="landing">
         <Suspense fallback={<p role="status">Loading profile…</p>}>
           <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
             name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Trainer profile"} />
         </Suspense>
       </main>}
-      <main className="landing" hidden={page !== "customize"}>
-        <section id="build" aria-labelledby="build-title">
+      <main className="home" ref={home} hidden={profile}>
+        <section className="landing rank" id="rank" aria-label="Rank">
+          {!configured ? <p>Ranking is currently unavailable.</p> :
+            dex.failed ? <div role="alert">Couldn’t load teams. <button className="landing-button" onClick={dex.clearError}>Retry</button></div> :
+            !dex.list ? <p role="status">Loading teams...</p> :
+            user ? <Rank key={user.id} catalog={dex.list} /> : <p>Waiting for a voting session...</p>}
+        </section>
+        <section className="landing" ref={builder} id="build" aria-labelledby="build-title">
           <div className="build-intro">
             {invalid && <p role="alert">This team link is invalid. You can still build your own team.</p>}
-            <h1 id="build-title">{lineup.shared ? initial?.name || "Shared team" : "Build your dream team"}</h1>
+            <h1 id="build-title">{lineup.shared ? initial?.name || "Shared team" : "Build your own team"}</h1>
             {lineup.shared ? <>
               <p>Edit your own copy or start with six empty slots.</p>
               <button className="landing-button" onClick={lineup.menu.newTeam}>Build your own team</button>
