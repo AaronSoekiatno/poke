@@ -55,7 +55,9 @@ export function PokemonPickerModal({ list, failed, blockedIds, onRetry, onClose,
           <PokemonChoices key={JSON.stringify([search, type, generation])}
             matches={matches} blockedIds={blockedIds} onPick={onPick} />
         </>
-      ) : null}
+      ) : <div aria-hidden="true" className="placeholder picker-preview">
+        {Array.from({ length: 12 }, (_, index) => <i key={index} />)}
+      </div>}
       <button onClick={onClose}>Close</button>
     </dialog>
   );

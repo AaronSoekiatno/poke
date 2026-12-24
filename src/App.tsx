@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { configured } from "./services/ranking";
-import { Rank } from "./components/Rank";
+import { Rank, RankPlaceholder } from "./components/Rank";
 import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
@@ -24,8 +24,8 @@ export default function App() {
   if (!shared) return <Builder />;
   if (!catalog.list) return (
     <main className="landing">
-      {catalog.failed && <><p role="alert">Could not load this shared team.</p>
-        <button className="landing-button" onClick={catalog.clearError}>Retry</button></>}
+      {catalog.failed ? <><p role="alert">Could not load this shared team.</p>
+        <button className="landing-button" onClick={catalog.clearError}>Retry</button></> : <div className="placeholder shared-preview" aria-hidden="true" />}
     </main>
   );
   const initial = readTeamLink(hash, catalog.list);
@@ -113,6 +113,8 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     else scrollToSection(value, true);
   }
 
+  const profilePreview = <div className="placeholder profile-preview" aria-hidden="true"><i /><i /><i /></div>;
+  const customize = <button className="landing-button" onClick={() => navigate("customize")}>Build a team</button>;
   const catalogError = <>
     <p role="alert">Could not load teams.</p>
     <button className="landing-button" onClick={dex.clearError}>Retry</button>
@@ -122,19 +124,19 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     <>
       <SiteHeader page={page} user={user} onNavigate={navigate} onSession={setUser} />
       {profile && <main className="landing">
-        <Suspense fallback={null}>
-          {!configured ? null :
+        <Suspense fallback={profilePreview}>
+          {!configured ? customize :
             !signedIn ? <EmailForm /> :
             dex.failed ? catalogError :
-            !dex.list ? null :
+            !dex.list ? profilePreview :
             <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
             name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : user.email || "Trainer profile"} />}
         </Suspense>
       </main>}
       <main className="home" ref={home} hidden={profile}>
         <section className="landing rank" id="rank" aria-label="Rank">
-          {!configured ? null : dex.failed ? catalogError :
-            dex.list && user && <Rank key={user.id} catalog={dex.list} />}
+          {!configured ? customize : dex.failed ? catalogError :
+            dex.list && user ? <Rank key={user.id} catalog={dex.list} /> : <RankPlaceholder />}
         </section>
         <section className="landing" ref={builder} id="build" aria-labelledby="build-title">
           <div className="build-intro">

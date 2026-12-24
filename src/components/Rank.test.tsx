@@ -50,7 +50,9 @@ test("skip without progress, keep voting past the goal and preserve both homepag
   const [first] = await screen.findAllByRole("button", { name: /^Vote for/ });
   expect(screen.queryByText(/%$/)).toBeNull();
   fireEvent.click(screen.getByText("Skip"));
-  expect(first).not.toBeInTheDocument();
+  expect(first).toBeDisabled();
+  expect(screen.getByText("Skip")).toBeDisabled();
+  await waitFor(() => expect(first).not.toBeInTheDocument());
   expect(sound).not.toHaveBeenCalledWith("vote");
   const [left, right] = await screen.findAllByRole("button", { name: /^Vote for/ });
   expect(ranking.dailyVoteCount).toHaveBeenCalledOnce();
@@ -76,6 +78,31 @@ test("skip without progress, keep voting past the goal and preserve both homepag
   fireEvent.click(screen.getByText("Next matchup"));
   expect(await screen.findByLabelText("Vote for c0")).toBeEnabled();
   expect(screen.queryByText(/%$/)).toBeNull();
+});
+
+test("retains results through a slow prefetch, failure and retry", async () => {
+  let fail!: () => void;
+  const deferred = new Promise<never>((_, reject) => { fail = () => reject(new Error("offline")); });
+  service.nextMatch.mockReset().mockResolvedValueOnce(match("a"))
+    .mockReturnValueOnce(deferred).mockResolvedValueOnce(match("b"));
+  service.dailyVoteCount.mockResolvedValue(1);
+  service.vote.mockReset().mockResolvedValue({ left: 60, total: 5 });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  render(<App />);
+  expect(document.querySelector(".rank .placeholder")).toBeInTheDocument();
+  fireEvent.click(await screen.findByLabelText("Vote for a0"));
+  const next = await screen.findByText("Next matchup");
+  fireEvent.click(next);
+  expect(next).toBeDisabled();
+  expect(screen.getByText("60%")).toBeVisible();
+  expect(service.nextMatch).toHaveBeenCalledTimes(2);
+  fail();
+  expect(await screen.findByRole("alert")).toHaveTextContent("next matchup");
+  expect(screen.getByText("60%")).toBeVisible();
+  fireEvent.click(next);
+  expect(await screen.findByLabelText("Vote for b0")).toBeEnabled();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(service.vote).toHaveBeenCalledOnce();
 });
 
 test("an open ranking page refreshes at local midnight", async () => {

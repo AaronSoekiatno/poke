@@ -49,6 +49,9 @@ export function Profile({ catalog, name, customize }: { catalog: DexEntry[]; nam
       <p>Publish your first team to see how it ranks.</p>
       <button className="landing-button" onClick={customize}>Customize</button>
     </div>}
+    {!teams && !failed && <div className="placeholder published-grid" aria-hidden="true">
+      <article className="rank-card"><div className="portrait" /><i /><i /></article>
+    </div>}
     <div className="published-grid">
       {teams?.map(entry => {
         const total = entry.wins + entry.losses;

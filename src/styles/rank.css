@@ -141,3 +141,34 @@ html:has(.publish-login[open]) { overflow: hidden; }
   .site-bar { justify-content: center; }
   .site-nav { margin: auto; }
 }
+
+
+/* Reserve space immediately, but skip the flash on fast responses. */
+.placeholder { pointer-events: none; }
+/* Keep the same delay across catalog, session and matchup requests. */
+.rank:has(> .placeholder), :not(.rank) > .placeholder {
+  animation: reveal-placeholder 140ms ease-out 220ms backwards;
+}
+@keyframes reveal-placeholder { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rank:has(> .placeholder), :not(.rank) > .placeholder { animation-duration: 0s; }
+}
+.placeholder .rank-card { border-color: #c9d1d9; box-shadow: 0 4px #dbe1e6; }
+.placeholder .portrait, .placeholder i, .shared-preview {
+  display: block;
+  background: #19253612;
+  border-color: transparent;
+  border-radius: 12px;
+}
+.placeholder i { width: 42%; height: 16px; }
+.placeholder .goal-space { height: 34px; }
+.placeholder .rank-footer i { margin: auto; width: 100px; height: 44px; }
+.profile-preview { max-width: 410px; margin: auto; display: grid; gap: 28px; padding: 30px; }
+.profile-preview i { width: 100%; height: 44px; }
+.profile-preview i:first-child { width: 66%; height: 28px; }
+.published-grid.placeholder i { margin: 18px 8px; }
+.published-grid.placeholder i:last-child { width: 80%; }
+.shared-preview { max-width: 850px; height: min(55vw, 480px); margin: 12vh auto; }
+.picker-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; margin: 14px 0; max-height: 60vh; overflow: hidden; }
+.picker-preview i { width: 100%; height: 120px; background: #ffffff14; }
+.rank > .landing-button { align-self: center; }
