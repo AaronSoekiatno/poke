@@ -415,7 +415,6 @@ input::placeholder { color: #586568; }
 .share-dialog h3 { border-top: 1px solid #b8c3ce; margin: 20px 0 10px; padding-top: 14px; font-weight: 750; }
 .share-dialog button { margin: 0; font-size: 14px; }
 .share-dialog div button:not(:first-child) { background: #fff; }
-.share-dialog [role=status]:empty { margin: 0; }
 @container (max-width: 410px) {
   .portrait-actions > button { flex: 1; justify-content: center; }
 }

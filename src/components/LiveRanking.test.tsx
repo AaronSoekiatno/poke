@@ -43,6 +43,22 @@ test("publishing requires six members and sends the portrait without image URLs"
   expect(JSON.stringify(rpc.mock.calls)).not.toContain("local.png");
 });
 
+test("a duplicate public name keeps the draft open for correction", async () => {
+  rpc.mockReset().mockResolvedValueOnce({ error: { code: "23505" } }).mockResolvedValueOnce({ data: "a" });
+  const done = vi.fn();
+  render(<Publish signedIn snapshot={team} onPublished={done} />);
+  fireEvent.click(screen.getByText("Publish team"));
+  fireEvent.click(screen.getByText("Publish now"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("published team with this name");
+  expect(done).not.toHaveBeenCalled();
+  const input = screen.getByLabelText("Public team name");
+  expect(input).toHaveValue(team.name);
+  fireEvent.change(input, { target: { value: "Another team" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(screen.getByText("Publish now"));
+  await waitFor(() => expect(done).toHaveBeenCalledOnce());
+});
+
 test("uses server totals in display order and only reveals them after a successful vote", async () => {
   daily.mockReset().mockResolvedValueOnce({ data: 19 }).mockResolvedValue({ data: 20 });
   rpc.mockReset().mockResolvedValueOnce({ data: { id: "match", pair: [second, first] } })
@@ -54,20 +70,23 @@ test("uses server totals in display order and only reveals them after a successf
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "19");
   expect(daily).toHaveBeenCalledWith({ p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   fireEvent.click(vote);
-  await screen.findByRole("alert");
+  expect(screen.queryByText(/Saving vote/)).toBeNull();
+  await waitFor(() => expect(vote).toBeEnabled());
+  expect(screen.getByRole("alert")).toHaveTextContent("Vote could not be confirmed");
   expect(daily).toHaveBeenCalledOnce();
   expect(screen.getByText("19 / 20")).toBeVisible();
   expect(screen.queryByText("Your choice")).toBeNull();
   expect(screen.queryByText(/%$/)).toBeNull();
   fireEvent.click(vote);
   await screen.findByText("Your choice");
-  expect(await screen.findByText("Goal reached!")).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(await screen.findByText("20 / 20")).toBeVisible();
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
   expect(rpc).toHaveBeenCalledWith("cast_vote", { p_matchup: "match", p_winner: "b" });
   expect(screen.getByText("25%").closest(".rank-card")).toHaveAttribute("data-picked","true");
   expect(screen.getByText("4 votes in this matchup")).toBeVisible();
   fireEvent.click(screen.getByText("Next matchup"));
-  expect(await screen.findByText(/No more matchups/)).toBeVisible();
+  expect(await screen.findByText("Try again")).toBeVisible();
   expect(screen.getByText("20 / 20")).toBeVisible();
 });
 
@@ -75,8 +94,8 @@ test("a progress error leaves voting available and a later refresh restores toda
   daily.mockReset().mockResolvedValueOnce({ error: { message: "offline" } }).mockResolvedValue({ data: 3 });
   rpc.mockReset().mockResolvedValue({ data: { id: "match", pair: [first, second] } });
   render(<Rank catalog={dex} />);
-  expect(await screen.findByText("Daily progress unavailable")).toBeVisible();
-  expect(screen.getByLabelText("Vote for First")).toBeEnabled();
+  expect(await screen.findByLabelText("Vote for First")).toBeEnabled();
+  expect(screen.queryByText("Daily progress unavailable")).toBeNull();
   fireEvent(document, new Event("visibilitychange"));
   expect(await screen.findByText("3 / 20")).toBeVisible();
 });

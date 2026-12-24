@@ -40,14 +40,14 @@ export function Publish({ signedIn, snapshot, onPublished }: {
       setOpen(false);
       onPublished();
     } catch (reason) {
-      setError((reason as { code?: string }).code === "23505" ?
+      setError((reason as { code?: string } | null)?.code === "23505" ?
         "You already have a published team with this name." : "Couldn’t publish this team. Please try again.");
     } finally {
       setBusy(false);
     }
   }
   return <>
-    <button className="landing-button" type="button" aria-expanded={open} disabled={busy}
+    <button className="landing-button" type="button" aria-expanded={open} disabled={busy || !configured}
       aria-haspopup={login ? "dialog" : undefined}
       onClick={() => {
         setName(snapshot.name);
@@ -55,13 +55,12 @@ export function Publish({ signedIn, snapshot, onPublished }: {
         setOpen(!open);
       }}>Publish team</button>
     {open && (login ? <PublishSignIn dismiss={() => setOpen(false)} /> : <div className="publish-box">
-      {!configured ? <p>Publishing is currently unavailable.</p> :
-        !complete ? <p>Choose six different Pokémon to publish your team.</p> :
+      {!complete ? <p>Choose six different Pokémon to publish your team.</p> :
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
           <p>This portrait and name will be public. Later edits won’t change the published copy.</p>
           <input autoFocus aria-label="Public team name" placeholder="Team name" required maxLength={80} value={name}
-            onChange={event => setName(event.target.value)} />
-          <button className="save-action" disabled={busy || !name.trim()}>{busy ? "Publishing…" : "Publish now"}</button>
+            onChange={event => { setName(event.target.value); setError(""); }} />
+          <button className="save-action" disabled={busy || !name.trim()}>Publish now</button>
           {error && <p role="alert">{error}</p>}
         </form>}
     </div>)}

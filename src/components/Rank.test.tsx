@@ -31,7 +31,7 @@ test("without Supabase, Rank never offers simulated matchups", async () => {
   try {
     render(<App />);
     fireEvent.click(screen.getByText("Rank"));
-    expect(await screen.findByText("Ranking is currently unavailable.")).toBeVisible();
+    expect(screen.queryByText(/Ranking is currently unavailable/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Vote for/ })).toBeNull();
   } finally {
     service.configured = true;
@@ -54,7 +54,7 @@ test("skip without progress, keep voting past the goal and preserve both homepag
   expect(sound).not.toHaveBeenCalledWith("vote");
   const [left, right] = await screen.findAllByRole("button", { name: /^Vote for/ });
   expect(ranking.dailyVoteCount).toHaveBeenCalledOnce();
-  expect(screen.getByText("Goal reached!")).toBeVisible();
+  expect(screen.getByText("20 / 20")).toBeVisible();
   fireEvent.click(left);
   await screen.findByText("Your choice");
   await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "21 votes today, goal 20"));

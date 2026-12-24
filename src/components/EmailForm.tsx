@@ -34,16 +34,16 @@ export default function EmailForm({ publishing = false }: { publishing?: boolean
     }
   }
 
-  return <form className="email-form" onSubmit={submit}>
+  return <form className="email-form" onSubmit={submit} onChange={() => setError("")}>
     <h2 id={publishing ? "publish-login-title" : undefined}>{register ? "Create account" : publishing ? "Sign in to publish" : "Sign in to your profile"}</h2>
     <p>Publish your teams to track their rankings.</p>
-    {confirm && <p role="status">Check your inbox for a confirmation link, then sign in here.</p>}
+    {confirm && <p>Check your inbox for a confirmation link, then sign in here.</p>}
     <label>Email<input name="email" type="email" autoComplete="email" required /></label>
     <label>Password<input name="password" type="password" required minLength={register ? 8 : undefined}
       placeholder={register ? "At least 8 characters" : undefined}
       autoComplete={register ? "new-password" : "current-password"} /></label>
     {error && <p role="alert">{error}</p>}
-    <button className="landing-button" disabled={busy}>{busy ? "Please wait…" : register ? "Create account" : "Sign in"}</button>
+    <button className="landing-button" disabled={busy}>{register ? "Create account" : "Sign in"}</button>
     <button type="button" className="rank-skip" disabled={busy} onClick={() => {
       setRegister(!register);
       setError("");

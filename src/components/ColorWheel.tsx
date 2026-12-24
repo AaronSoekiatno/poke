@@ -27,7 +27,6 @@ interface Props {
 
 export function ColorWheel({ label, value, onChange }: Props) {
   const EyeDropper = (window as Window & { EyeDropper?: ScreenPicker }).EyeDropper;
-  const [failed, setFailed] = useState(false);
   // Preserve hue and saturation through zero brightness.
   const [hsv, setHsv] = useState(() => fromHex(value));
   if (toHex(hsv) !== value.toLowerCase()) setHsv(fromHex(value));
@@ -40,12 +39,11 @@ export function ColorWheel({ label, value, onChange }: Props) {
 
   async function sample() {
     if (!EyeDropper) return;
-    setFailed(false);
     try {
       const { sRGBHex } = await new EyeDropper().open();
       update(fromHex(sRGBHex));
-    } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError")) setFailed(true);
+    } catch {
+      // Keep the current color when sampling is cancelled or fails.
     }
   }
 
@@ -83,7 +81,6 @@ export function ColorWheel({ label, value, onChange }: Props) {
           </svg>
           Eyedropper
         </button>}
-        {failed && <p role="alert">Couldn’t sample that color.</p>}
         <label>Brightness
           <input type="range" min={0} max={100} value={Math.round(hsv.v * 100)}
             onChange={event => update({ ...hsv, v: event.target.valueAsNumber / 100 })} />

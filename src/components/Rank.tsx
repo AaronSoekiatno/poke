@@ -38,12 +38,11 @@ export function Rank({ catalog }: { catalog: DexEntry[] }) {
     setRequest({ previous });
   }
   if (failed || match === null) return <div className="build-intro">
-    <h1>{failed ? "Couldn’t load teams" : "No more matchups right now"}</h1>
+    {failed && <p role="alert">Could not load a matchup.</p>}
     <DailyGoal count={count} />
-    {!failed && <p>Check back for new teams. Your own teams stay out of your voting pool.</p>}
     <button className="landing-button" onClick={() => load()}>Try again</button>
   </div>;
-  if (!match) return <p role="status">Loading matchup...</p>;
+  if (!match) return null;
   return <MatchView key={match.id} pair={match.pair} catalog={catalog} count={count} focusFirst={!!request.previous} advance={() => load(match.id)}
     submit={async side => {
       const result = await vote(match, side);
@@ -62,8 +61,8 @@ function MatchView({ pair, catalog, count, focusFirst, submit, advance }: {
   submit: (side: number) => Promise<Result>; advance: () => void;
 }) {
   const [result, setResult] = useState<(Result & { side: number })>();
+  const [voteFailed, setVoteFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
   const action = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const choice = result?.side ?? null;
@@ -75,13 +74,13 @@ function MatchView({ pair, catalog, count, focusFirst, submit, advance }: {
 
   async function choose(side: number) {
     if (busy || result) return;
+    setVoteFailed(false);
     setBusy(true);
-    setError(false);
     playHandheld("vote");
     try {
       setResult({ ...await submit(side), side });
     } catch {
-      setError(true);
+      setVoteFailed(true);
     } finally {
       setBusy(false);
     }
@@ -97,7 +96,7 @@ function MatchView({ pair, catalog, count, focusFirst, submit, advance }: {
         const percent = side ? 100 - left : left;
         return <div className="rank-card" key={side} data-picked={choice === side}>
           <PublishedPortrait entry={entry} catalog={catalog} />
-          <div className="rank-caption">
+          <div className="rank-caption" aria-live="polite">
             <strong>{entry.name}</strong>
             {choice === side && <span>Your choice</span>}
             {choice !== null && <b>{percent}%</b>}
@@ -112,10 +111,7 @@ function MatchView({ pair, catalog, count, focusFirst, submit, advance }: {
       <span className="versus" aria-hidden="true">VS</span>
     </div>
     <div className="rank-footer">
-      {error && <p role="alert">Vote could not be confirmed. Retry or skip this matchup.</p>}
-      {busy && <p role="status">Saving vote...</p>}
-      <span className="sr-only" role="status">{choice === null ? "Choose a team" :
-        pair[0].name + " " + left + "%, " + pair[1].name + " " + (100 - left) + "%"}</span>
+      {voteFailed && <p role="alert">Vote could not be confirmed. Retry or skip this matchup.</p>}
       <button type="button" className={choice === null ? "rank-skip" : "landing-button"} ref={action}
         disabled={busy} onClick={advance}>
         {choice === null ? "Skip" : "Next matchup"}

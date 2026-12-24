@@ -10,28 +10,29 @@ export function Profile({ catalog, name, customize }: { catalog: DexEntry[]; nam
   const [teams, setTeams] = useState<Teams>();
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [shared, setShared] = useState("");
+  const [failedRemoval, setFailedRemoval] = useState<string>();
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    setError("");
+    setFailed(false);
     setTeams(undefined);
     myTeams(catalog).then(rows => {
       if (active) setTeams(rows);
     }).catch(() => {
-      if (active) setError("Couldn’t load your teams.");
+      if (active) setFailed(true);
     });
     return () => { active = false; };
   }, [catalog, refresh]);
 
   async function remove(entry: Teams[number]) {
     if (!window.confirm("Unpublish “" + entry.name + "”? Its ranking will be retired. Your local saves will stay intact.")) return;
+    setFailedRemoval(undefined);
     setBusy(true);
     try {
       await unpublish(entry.id);
       setRefresh(value => value + 1);
     } catch {
-      setError("Couldn’t unpublish your team.");
+      setFailedRemoval(entry.id);
     } finally {
       setBusy(false);
     }
@@ -42,8 +43,8 @@ export function Profile({ catalog, name, customize }: { catalog: DexEntry[]; nam
       <h1>{name}</h1>
       <p>My published teams</p>
     </div>
-    {error && <p role="alert">{error} <button className="landing-button" onClick={() => setRefresh(refresh + 1)}>Retry</button></p>}
-    {!teams && !error && <p role="status">Loading rankings…</p>}
+    {failed && <><p role="alert">Could not load your teams.</p>
+      <button className="landing-button" onClick={() => setRefresh(refresh + 1)}>Retry</button></>}
     {teams?.length === 0 && <div className="rank-footer">
       <p>Publish your first team to see how it ranks.</p>
       <button className="landing-button" onClick={customize}>Customize</button>
@@ -66,11 +67,11 @@ export function Profile({ catalog, name, customize }: { catalog: DexEntry[]; nam
             <button className="landing-button share-action" onClick={async () => {
               try {
                 await navigator.clipboard.writeText(link);
-                setShared(entry.id);
               } catch { window.prompt("Copy team link", link); }
-            }}>{shared === entry.id ? "Link copied" : "Share"}</button>
+            }}>Share</button>
             <button className="rank-skip" disabled={busy} onClick={() => remove(entry)}>Unpublish</button>
           </footer>
+          {failedRemoval === entry.id && <p role="alert">Could not unpublish this team. Try again.</p>}
         </article>;
       })}
     </div>

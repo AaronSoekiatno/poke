@@ -23,8 +23,6 @@ function ShareDialog({ snapshot, renderFile, close }: {
   const input = useRef<HTMLInputElement>(null);
   const [url] = useState(() => teamLink(snapshot));
   const [file, setFile] = useState<File>();
-  const [error, setError] = useState(false);
-  const [message, setMessage] = useState("");
   const prepare = useRef(renderFile);
   const pending = useRef<Promise<File> | null>(null);
 
@@ -32,35 +30,30 @@ function ShareDialog({ snapshot, renderFile, close }: {
     dialog.current?.showModal();
     // Prepare before the next click so native sharing still has user activation.
     pending.current ??= prepare.current();
-    pending.current.then(setFile, () => setError(true));
+    pending.current.then(setFile, () => setFile(undefined));
   }, []);
 
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(url);
-      setMessage("Team link copied.");
     } catch {
       input.current?.select();
-      setMessage("Copy the selected link to share your team.");
     }
   }
 
   async function share(data: ShareData) {
-    setMessage("");
     try {
       await navigator.share(data);
-    } catch (reason) {
-      if (reason instanceof Error && reason.name === "AbortError") return;
-      setMessage("Sharing failed. Try copying the link or downloading the PNG.");
+    } catch {
+      // The link and download actions remain available.
     }
   }
 
   async function copyImage(image: File) {
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
-      setMessage("Graphic copied.");
     } catch {
-      setMessage("Couldn’t copy the graphic. Try downloading the PNG.");
+      // Leave the download action available.
     }
   }
 
@@ -78,15 +71,16 @@ function ShareDialog({ snapshot, renderFile, close }: {
         {typeof navigator.share === "function" && (typeof navigator.canShare !== "function" || navigator.canShare(linkData)) &&
           <button type="button" onClick={() => share(linkData)}>Share link</button>}
       </div>
-      <h3>Team graphic</h3>
-      {file ? <div>
-        {typeof navigator.share === "function" && navigator.canShare?.({ files: [file] }) &&
-          <button type="button" onClick={() => share({ files: [file] })}>Share graphic</button>}
-        {typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function" &&
-          <button type="button" onClick={() => copyImage(file)}>Copy graphic</button>}
-        <button type="button" onClick={() => downloadPortrait(file)}>Download PNG</button>
-      </div> : <p>{error ? "Couldn’t prepare the graphic. You can still share the link." : "Preparing PNG…"}</p>}
-      <p role="status">{message}</p>
+      {file && <>
+        <h3>Team graphic</h3>
+        <div>
+          {typeof navigator.share === "function" && navigator.canShare?.({ files: [file] }) &&
+            <button type="button" onClick={() => share({ files: [file] })}>Share graphic</button>}
+          {typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function" &&
+            <button type="button" onClick={() => copyImage(file)}>Copy graphic</button>}
+          <button type="button" onClick={() => downloadPortrait(file)}>Download PNG</button>
+        </div>
+      </>}
     </dialog>
   );
 }

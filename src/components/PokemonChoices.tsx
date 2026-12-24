@@ -52,7 +52,7 @@ export function PokemonChoices({ matches, blockedIds, onPick }: ChoicesProps) {
 
   return (
     <div className="pokemon-choices" ref={viewport} onScroll={event => setScrollTop(event.currentTarget.scrollTop)}>
-      {!matches.length ? <p role="status">No Pokémon match these filters.</p> : (
+      {matches.length > 0 && (
         <div style={{ height: rows * rowHeight, position: "relative" }}>
           <div className="choice-rows" style={{
             top: first * rowHeight, gap, gridAutoRows: rowHeight - gap,
@@ -61,7 +61,6 @@ export function PokemonChoices({ matches, blockedIds, onPick }: ChoicesProps) {
             {matches.slice(first * columns, end * columns).map(pokemon => (
               <button key={pokemon.id} disabled={blockedIds?.has(pokemon.id)}
                 aria-label={[pokemon.name, ...pokemon.types].join(" ")}
-                title={blockedIds?.has(pokemon.id) ? "Already on team" : undefined}
                 onClick={() => onPick(pokemon)}>
                 <span aria-hidden="true" className="choice-art" style={thumbnail(pokemon.id)} />
                 <span>{pokemon.name}</span>

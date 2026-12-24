@@ -35,7 +35,7 @@ test("guests see Profile and can retry a failed voting session", async () => {
   expect(tabs()).toEqual(["Rank", "Customize", "Profile"]);
   expect(nav.getByText("Rank")).toHaveAttribute("aria-current", "page");
   fireEvent.click(await nav.findByText("Retry"));
-  expect(await screen.findByText(/No more matchups/)).toBeVisible();
+  expect(await screen.findByText("Try again")).toBeVisible();
   expect(auth.signInAnonymously).toHaveBeenCalledTimes(2);
   expect(tabs()).toEqual(["Rank", "Customize", "Profile"]);
 });
@@ -51,6 +51,7 @@ test("email registration waits for confirmation and password sign-in opens Profi
     });
   render(<App />);
   fireEvent.click(screen.getByText("Profile"));
+  expect(screen.queryByText(/Loading profile/)).toBeNull();
   fireEvent.click(await screen.findByText("Create account"));
   function fill() {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "trainer@example.com" } });
@@ -58,11 +59,15 @@ test("email registration waits for confirmation and password sign-in opens Profi
   }
   fill();
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-  expect(await screen.findByText(/Check your inbox/)).toBeVisible();
+  expect(await screen.findByText("Sign in")).toBeEnabled();
+  expect(screen.getByText(/Check your inbox/)).toBeVisible();
+  expect(screen.queryByRole("status")).toBeNull();
   expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "trainer@example.com" }));
   fill();
   fireEvent.click(screen.getByText("Sign in"));
-  expect(await screen.findByText(/Confirm your email/)).toBeVisible();
+  await waitFor(() => expect(screen.getByText("Sign in")).toBeEnabled());
+  expect(screen.getByRole("alert")).toHaveTextContent("Confirm your email");
+  expect(screen.getByLabelText("Email")).toHaveValue("trainer@example.com");
   expect(screen.queryByText("My published teams")).toBeNull();
   fireEvent.click(screen.getByText("Sign in"));
   expect(await screen.findByText("My published teams")).toBeVisible();

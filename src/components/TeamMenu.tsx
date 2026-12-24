@@ -107,7 +107,7 @@ export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, di
         <button ref={trigger} aria-expanded={open} onClick={() => setMenuState(open ? null : "open")}
           aria-description={dirty ? "Unsaved changes" : undefined}>
           <span>{selectedName || "Untitled Team"}</span>
-          {dirty && <i title="Unsaved changes" aria-hidden="true" />}
+          {dirty && <i aria-hidden="true" />}
         </button>
       </h2>
       {open && (
@@ -120,7 +120,6 @@ export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, di
           <button onClick={() => { newTeam(); close(); }}><Icon name="add" />New Team</button>
           <h2>Saved teams</h2>
           <div className="saved-list">
-            {!savedTeams.length && <p>No saved teams yet</p>}
             {savedTeams.map(({ name }) => (
               <button key={name} aria-current={name === selectedName}
                 onClick={() => { loadTeam(name); close(); }}>

@@ -39,7 +39,7 @@ export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
       <div className="site-bar">
         <a href={import.meta.env.BASE_URL} className="brand" onClick={goHome}>
           <img src="/mark.svg" alt="" width="44" height="44" />
-          <span aria-live="polite">{refreshing ? "Refreshing…" : <>ratemy<span>poké</span></>}</span>
+          <span>ratemy<span>poké</span></span>
         </a>
         <nav className="site-nav" aria-label="Main navigation">
           {tabs.map(tab =>

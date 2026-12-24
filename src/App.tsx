@@ -24,9 +24,8 @@ export default function App() {
   if (!shared) return <Builder />;
   if (!catalog.list) return (
     <main className="landing">
-      {catalog.failed ? <><p role="alert">Couldn’t load this team.</p>
-        <button className="landing-button" onClick={catalog.clearError}>Retry</button></>
-        : <p role="status">Loading shared team…</p>}
+      {catalog.failed && <><p role="alert">Could not load this shared team.</p>
+        <button className="landing-button" onClick={catalog.clearError}>Retry</button></>}
     </main>
   );
   const initial = readTeamLink(hash, catalog.list);
@@ -114,29 +113,32 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     else scrollToSection(value, true);
   }
 
+  const catalogError = <>
+    <p role="alert">Could not load teams.</p>
+    <button className="landing-button" onClick={dex.clearError}>Retry</button>
+  </>;
+
   return (
     <>
       <SiteHeader page={page} user={user} onNavigate={navigate} onSession={setUser} />
       {profile && <main className="landing">
-        <Suspense fallback={<p role="status">Loading profile…</p>}>
-          {!configured ? <p>Accounts are currently unavailable.</p> :
+        <Suspense fallback={null}>
+          {!configured ? null :
             !signedIn ? <EmailForm /> :
-            dex.failed ? <button className="landing-button" onClick={dex.clearError}>Retry loading teams</button> :
-            !dex.list ? <p role="status">Loading teams…</p> :
+            dex.failed ? catalogError :
+            !dex.list ? null :
             <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
             name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : user.email || "Trainer profile"} />}
         </Suspense>
       </main>}
       <main className="home" ref={home} hidden={profile}>
         <section className="landing rank" id="rank" aria-label="Rank">
-          {!configured ? <p>Ranking is currently unavailable.</p> :
-            dex.failed ? <div role="alert">Couldn’t load teams. <button className="landing-button" onClick={dex.clearError}>Retry</button></div> :
-            !dex.list ? <p role="status">Loading teams...</p> :
-            user ? <Rank key={user.id} catalog={dex.list} /> : <p>Waiting for a voting session...</p>}
+          {!configured ? null : dex.failed ? catalogError :
+            dex.list && user && <Rank key={user.id} catalog={dex.list} />}
         </section>
         <section className="landing" ref={builder} id="build" aria-labelledby="build-title">
           <div className="build-intro">
-            {invalid && <p role="alert">This team link is invalid. You can still build your own team.</p>}
+            {invalid && !lineup.menu.dirty && !lineup.menu.selectedName && <p role="alert">Invalid team link. Ask for a new link.</p>}
             <h1 id="build-title">{lineup.shared ? initial?.name || "Shared team" : "Build your own team"}</h1>
             {lineup.shared ? <>
               <p>Edit your own copy or start with six empty slots.</p>

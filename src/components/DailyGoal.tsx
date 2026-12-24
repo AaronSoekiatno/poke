@@ -34,16 +34,16 @@ export function useDailyVotes(lastVote?: string) {
 }
 
 export function DailyGoal({ count }: { count: number | null | undefined }) {
-  if (count === null) return <div className="daily-goal">Daily progress unavailable</div>;
-  const complete = count !== undefined && count >= goal;
-  const progress = Math.min(count ?? 0, goal);
+  if (count == null) return null;
+  const complete = count >= goal;
+  const progress = Math.min(count, goal);
   return <div className="daily-goal" data-complete={complete}>
-    <span>{complete ? "Goal reached!" : "Daily goal"}</span>
+    <span>Daily goal</span>
     <div className="daily-track" role="progressbar" aria-label="Daily voting goal"
-      aria-valuemin={0} aria-valuemax={goal} aria-valuenow={count === undefined ? undefined : progress}
-      aria-valuetext={count === undefined ? "Loading" : `${count} votes today, goal ${goal}`}>
+      aria-valuemin={0} aria-valuemax={goal} aria-valuenow={progress}
+      aria-valuetext={`${count} votes today, goal ${goal}`}>
       <div style={{ width: progress / goal * 100 + "%" }} />
     </div>
-    <span aria-live="polite">{count === undefined ? "…" : progress} / {goal}</span>
+    <span aria-live="polite">{progress} / {goal}</span>
   </div>;
 }

@@ -82,7 +82,7 @@ test("saves the selected background per team and restores it after a reload", as
   fireEvent.click(change);
   fireEvent.click(screen.getByRole("button", { name: "Save team" }));
   expect(JSON.parse(localStorage.getItem("pokemonTeams")!)[0].scene).toBe(2);
-  expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save team" })).toBeDisabled();
   load("Blue");
   expect(portrait.style.backgroundImage).toContain("field.svg");
   view.unmount();
@@ -137,8 +137,10 @@ test("renames a saved team without committing roster edits and guards unsaved ch
     fireEvent.click(screen.getByRole("button", { name: "Confirm rename" }));
   };
   rename("   ");
+  expect(screen.getByLabelText("Team name")).toHaveAttribute("aria-invalid", "true");
   expect(screen.getByRole("alert")).toHaveTextContent("Enter a team name");
   rename(" kAnTo ");
+  expect(screen.getByLabelText("Team name")).toHaveAttribute("aria-invalid", "true");
   expect(screen.getByRole("alert")).toHaveTextContent("already taken");
   expect(stored()).toEqual([saved, original]);
   rename(" Red ");
@@ -191,7 +193,8 @@ test("retries a failed request and saves, reloads and deletes a team", async () 
   expect(screen.queryByText("Quaxly")).toBeNull();
   expect(screen.getByText("Gyarados")).toBeInTheDocument();
   fireEvent.change(search, { target: { value: "#025" } });
-  expect(screen.getByRole("status")).toHaveTextContent("No Pokémon");
+  expect(screen.queryByText("Gyarados")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
   fireEvent.click(type);
   fireEvent.keyDown(type, { key: "Home" });
   fireEvent.keyDown(type, { key: "Enter" });
@@ -319,7 +322,7 @@ test("starts a team from the portrait and offers sharing and saving after pickin
   fireEvent.click(screen.getByRole("button", { name: "Save team" }));
   fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "First team" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
-  expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save team" })).toBeDisabled();
   expect(JSON.parse(localStorage.getItem("pokemonTeams")!)[0].name).toBe("First team");
   openTeamMenu();
   expect(screen.getByRole("button", { name: "First team", current: true })).toBeVisible();
@@ -520,7 +523,7 @@ test("custom trainer edits are staged, saved per team and reversible", async ({ 
   expect(screen.getByLabelText("Custom trainer").querySelector('path[fill="#000000"]')).toBeInTheDocument();
   click("Cancel");
   expect(portrait.getByLabelText("Shadow trainer")).toBeInTheDocument();
-  expect(screen.queryByTitle("Unsaved changes")).toBeNull();
+  expect(screen.getByRole("button", { name: "Kanto" })).not.toHaveAttribute("aria-description");
   click("Customize trainer");
   click("Custom");
   click("Hat eyedropper");
@@ -536,7 +539,7 @@ test("custom trainer edits are staged, saved per team and reversible", async ({ 
   click("Shoes");
   click("Grape");
   click("Apply");
-  expect(screen.getByTitle("Unsaved changes")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Kanto" })).toHaveAttribute("aria-description", "Unsaved changes");
   chooseTeamAction("Save Team");
   load("Blue");
   expect(portrait.getByLabelText("Shadow trainer")).toBeInTheDocument();
@@ -576,6 +579,7 @@ test("named trainer presets survive a reload and can be applied to another team"
   fireEvent.change(input, { target: { value: " sunny " } });
   click("Save");
   expect(screen.getByRole("alert")).toHaveTextContent("different preset name");
+  expect(screen.getAllByRole("button", { name: /^sunny$/i })).toHaveLength(1);
   click("Cancel");
   expect(within(screen.getByLabelText("Team portrait")).getByLabelText("Shadow trainer")).toBeInTheDocument();
   unmount();

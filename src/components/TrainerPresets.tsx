@@ -39,22 +39,19 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
   const [presets, setPresets] = useState(initialPresets);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const selected = trainer && presets?.find(preset => preset.size === size &&
     (Object.keys(trainer) as (keyof Trainer)[]).every(key => preset.trainer[key] === trainer[key]));
 
-  function update(change: (current: Preset[]) => Preset[] | undefined, success: string) {
-    setMessage("");
+  function update(change: (current: Preset[]) => Preset[] | undefined) {
     setError("");
     try {
       const next = change(loadPresets());
       if (!next) return;
       localStorage.setItem(storageKey, JSON.stringify(next));
       setPresets(next);
-      setMessage(success);
       setName("");
     } catch {
-      setError("Couldn’t update presets. Check your browser storage.");
+      setError("Could not update presets. Check your browser storage.");
     }
   }
 
@@ -63,23 +60,18 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
     if (!trainer) return;
     const label = name.trim();
     update(current => {
-      if (!label) {
-        setError("Enter a preset name.");
-        return;
-      }
-      if (label.toLowerCase() === "shadow" || current.some(item => item.name.toLowerCase() === label.toLowerCase())) {
-        setError("Choose a different preset name.");
+      if (!label || label.toLowerCase() === "shadow" || current.some(item => item.name.toLowerCase() === label.toLowerCase())) {
+        setError(label ? "Choose a different preset name." : "Enter a preset name.");
         return;
       }
       return [{ name: label, size, trainer }, ...current];
-    }, "Preset saved in this browser.");
+    });
     if (grid.current) grid.current.scrollTop = 0;
   }
 
   function select(preset?: Preset) {
-    setError("");
-    setMessage("");
     setName("");
+    setError("");
     onSelect(preset);
   }
 
@@ -101,7 +93,7 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
           </button>
           <button className="delete-preset" aria-label={`Delete preset ${preset.name}`} title="Delete preset" onClick={() => {
             if (window.confirm(`Delete the preset “${preset.name}”?`)) {
-              update(current => current.filter(item => item.name !== preset.name), "Preset deleted.");
+              update(current => current.filter(item => item.name !== preset.name));
             }
           }}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none"
@@ -116,15 +108,13 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
       <form className="preset-form" onSubmit={save}>
         <label htmlFor="preset-name">Save current trainer</label>
         <input id="preset-name" placeholder="Preset name" maxLength={32} value={name} onChange={event => {
-          setName(event.target.value);
           setError("");
-          setMessage("");
+          setName(event.target.value);
         }} />
         <button className="landing-button" type="submit">Save</button>
       </form>
     ) : <button className="design-trainer" onClick={onCustomize}>Design a trainer</button>}</div>
-    {error || !presets
-      ? <p role="alert" className="preset-note">{error || "Couldn’t load saved presets."}</p>
-      : <p role="status" className="preset-note">{message || "Use saved presets across teams in this browser."}</p>}
+    {error || !presets ? <p role="alert" className="preset-note">{error || "Could not load saved presets."}</p>
+      : <p className="preset-note">Use saved presets across teams in this browser.</p>}
   </>;
 }

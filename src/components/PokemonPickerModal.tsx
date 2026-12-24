@@ -37,9 +37,7 @@ export function PokemonPickerModal({ list, failed, blockedIds, onRetry, onClose,
       onCancel={event => { event.preventDefault(); onClose(); }}>
       <h2 id="picker-title">Pick a Pokémon</h2>
       {failed ? (
-        <div role="alert">
-          Couldn’t load Pokémon. <button onClick={onRetry}>Retry</button>
-        </div>
+        <div role="alert">Could not load Pokémon. <button onClick={onRetry}>Retry</button></div>
       ) : list ? (
         <>
           <div className="filters">
@@ -57,7 +55,7 @@ export function PokemonPickerModal({ list, failed, blockedIds, onRetry, onClose,
           <PokemonChoices key={JSON.stringify([search, type, generation])}
             matches={matches} blockedIds={blockedIds} onPick={onPick} />
         </>
-      ) : <p role="status">Loading...</p>}
+      ) : null}
       <button onClick={onClose}>Close</button>
     </dialog>
   );

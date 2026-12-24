@@ -70,7 +70,7 @@ export function TeamPanel({ signedIn, onPublished, scene, onChangeBackground, me
         <div className="portrait-actions">
           <button type="button" className="save-action" disabled={(menu.isSaved && !menu.dirty) || menuState === "save" || menuState === "rename"}
             onClick={() => menu.selectedName ? menu.saveTeam() : setMenuState("save")}>
-            {menu.isSaved && !menu.dirty ? "Saved" : "Save team"}
+            Save team
           </button>
           <SharePortrait snapshot={snapshot} renderFile={renderFile} />
           <Suspense fallback={null}>
