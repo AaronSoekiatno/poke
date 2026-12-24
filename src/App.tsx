@@ -56,11 +56,12 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
         history.replaceState(null, "", event.oldURL);
         return;
       }
+      lineup.discardDraft();
       location.reload();
     }
     window.addEventListener("hashchange", openLink);
     return () => window.removeEventListener("hashchange", openLink);
-  }, [lineup.menu.dirty]);
+  }, [lineup.menu.dirty, lineup.discardDraft]);
 
   function openPicker(index: number) {
     setActiveSlot(index);

@@ -1,11 +1,14 @@
-import { useState } from "react";
-import { loadTeams, storeTeams } from "../services/teamStorage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { clearDraft, loadDraft, loadTeams, storeDraft, storeTeams } from "../services/teamStorage";
 import type { Pokemon, SavedTeam, Team } from "../types";
 import { names, smart, type Formation } from "../services/formations";
 import { backgrounds, type SharedTeam } from "../services/teamLink";
 import { isTrainer, type Trainer } from "../services/trainer";
 
-export function useTeam(initial?: SharedTeam) {
+export function useTeam(link?: SharedTeam) {
+  const [source] = useState(() => link ? location.hash : "");
+  const [draft] = useState(() => loadDraft(source));
+  const initial = draft ?? link;
   const [team, setTeam] = useState<Team>(() => initial?.team ?? Array(6).fill(null));
   const [formation, setFormation] = useState<Formation | null>(initial ? initial.formation : smart);
   const [avatarSize, setAvatarSize] = useState(initial?.avatarSize ?? 90);
@@ -14,12 +17,40 @@ export function useTeam(initial?: SharedTeam) {
   const [savedTeams, setSavedTeams] = useState<SavedTeam[]>(loadTeams);
   const [selectedName, setSelectedName] = useState(() => {
     const name = initial?.name.trim() ?? "";
+    if (draft && !link && savedTeams.some(t => t.name === name)) return name;
     return savedTeams.some(t => t.name.toLowerCase() === name.toLowerCase()) ? "" : name;
   });
-  const [shared, setShared] = useState(!!initial);
-  const [dirty, setDirty] = useState(false);
+  const [shared, setShared] = useState(!!link);
+  const [dirty, setDirty] = useState(!!draft);
   const isSaved = savedTeams.some(saved => saved.name === selectedName);
   const [storageError, setStorageError] = useState("");
+  const [draftFailed, setDraftFailed] = useState(false);
+  const lastDraft = useRef<{ source: string; raw: string } | null>(null);
+  const discardDraft = useCallback(() => {
+    try {
+      if (lastDraft.current) clearDraft(lastDraft.current.source, lastDraft.current.raw);
+      lastDraft.current = null;
+      setDraftFailed(false);
+    } catch {
+      setDraftFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!dirty) {
+      discardDraft();
+      return;
+    }
+    const origin = shared ? source : "";
+    try {
+      const raw = storeDraft(origin, { name: selectedName, team, formation, avatarSize, trainer, scene });
+      lastDraft.current = { source: origin, raw };
+      setDraftFailed(false);
+    } catch {
+      setDraftFailed(true);
+    }
+  }, [dirty, shared, source, selectedName, team, formation, avatarSize, trainer, scene, discardDraft]);
+
   const teamIds = new Set(team.flatMap(member => member ? [member.id] : []));
 
   function place(pokemon: Pokemon | null, slot: number) {
@@ -150,7 +181,8 @@ export function useTeam(initial?: SharedTeam) {
 
   return {
     scene, cycleBackground,
-    team, teamIds, place, move, formation, selectFormation, avatarSize, trainer, applyAvatar, storageError, shared,
+    team, teamIds, place, move, formation, selectFormation, avatarSize, trainer, applyAvatar, shared, discardDraft,
+    storageError: storageError || (draftFailed ? "Could not update your draft. Check your browser storage." : ""),
     menu: { selectedName, savedTeams, dirty, isSaved, nameError, newTeam, renameTeam, saveTeam, loadTeam, deleteTeam },
   };
 }
