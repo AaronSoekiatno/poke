@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import App from "../App";
+import EmailForm from "./EmailForm";
 import catalog from "../../public/pokemon.json";
 
 const auth = vi.hoisted(() => ({
@@ -61,6 +62,8 @@ test("email registration waits for confirmation and password sign-in opens Profi
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
   expect(await screen.findByText("Sign in")).toBeEnabled();
   expect(screen.getByText(/Check your inbox/)).toBeVisible();
+  expect(screen.getByLabelText("Email")).toHaveValue("trainer@example.com");
+  expect(screen.getByLabelText("Password")).toHaveValue("");
   expect(screen.queryByRole("status")).toBeNull();
   expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "trainer@example.com" }));
   fill();
@@ -68,10 +71,61 @@ test("email registration waits for confirmation and password sign-in opens Profi
   await waitFor(() => expect(screen.getByText("Sign in")).toBeEnabled());
   expect(screen.getByRole("alert")).toHaveTextContent("Confirm your email");
   expect(screen.getByLabelText("Email")).toHaveValue("trainer@example.com");
+  expect(screen.getByLabelText("Password")).toHaveValue("test-password");
   expect(screen.queryByText("My published teams")).toBeNull();
   fireEvent.click(screen.getByText("Sign in"));
   expect(await screen.findByText("My published teams")).toBeVisible();
   expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "trainer@example.com", password: "test-password" });
+});
+
+test("publishing sign-up focuses invalid fields and clears each error independently", () => {
+  auth.signUp.mockClear();
+  render(<EmailForm publishing />);
+  fireEvent.click(screen.getByText("Create account"));
+  const email = screen.getByLabelText("Email");
+  const password = screen.getByLabelText("Password");
+  const submit = screen.getByRole("button", { name: "Create account" });
+  fireEvent.change(email, { target: { value: "trainer" } });
+  fireEvent.change(password, { target: { value: "short" } });
+  fireEvent.click(submit);
+  expect(email).toHaveFocus();
+  expect(email).toHaveAccessibleDescription("Enter a valid email address.");
+  expect(password).toHaveAccessibleDescription("Use at least 8 characters.");
+  fireEvent.change(email, { target: { value: "trainer@example.com" } });
+  expect(email).not.toHaveAttribute("aria-invalid", "true");
+  expect(password).toHaveAttribute("aria-invalid", "true");
+  fireEvent.click(submit);
+  expect(password).toHaveFocus();
+  expect(auth.signUp).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText(/Already have an account/));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Sign in to publish")).toBeVisible();
+});
+
+test("sign-in keeps both entries and separates credential errors from service failures", async () => {
+  auth.signInWithPassword.mockResolvedValueOnce({ error: { code: "invalid_credentials" } })
+    .mockResolvedValueOnce({ error: { status: 429 } })
+    .mockRejectedValueOnce(new Error("offline"));
+  render(<EmailForm />);
+  const email = screen.getByLabelText("Email");
+  const password = screen.getByLabelText("Password");
+  const submit = screen.getByText("Sign in");
+  fireEvent.change(email, { target: { value: "trainer@example.com" } });
+  fireEvent.change(password, { target: { value: "short" } });
+  fireEvent.click(submit);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect email or password");
+  expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(password).toHaveValue("short");
+  fireEvent.change(password, { target: { value: "revised" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(submit);
+  expect(await screen.findByText(/Too many attempts/)).toBeVisible();
+  expect(email).not.toHaveAttribute("aria-invalid", "true");
+  fireEvent.click(submit);
+  expect(await screen.findByText(/connect/)).toBeVisible();
+  expect(email).toHaveValue("trainer@example.com");
+  expect(password).toHaveValue("revised");
+  expect(submit).toBeEnabled();
 });
 
 test("an existing registered session can sign out from Profile and see the email form", async () => {

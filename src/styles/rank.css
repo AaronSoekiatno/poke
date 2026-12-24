@@ -125,7 +125,10 @@ html:has(.publish-login[open]) { overflow: hidden; }
 }
 .email-form h2 { font-size: 24px; font-weight: 850; letter-spacing: -.04em; }
 .email-form p { font-size: 14px; color: #536479; }
-.email-form label { display: grid; gap: 5px; font-weight: 700; font-size: 14px; }
+.email-field { display: grid; gap: 5px; min-width: 0; }
+.email-form label { font-weight: 700; font-size: 14px; }
+.email-form .email-confirm { overflow-wrap: anywhere; line-height: 1.5; }
+.email-form input[aria-invalid=true] { border-color: #a51b32; background: #fff5f6; }
 .email-form input { min-width: 0; width: 100%; padding: 10px; border: 1px solid #8995a4; border-radius: 8px; font-size: 16px; }
 .email-form [role=alert] { color: #a51b32; }
 .published-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 26px; }
