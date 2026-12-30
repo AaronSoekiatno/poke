@@ -34,6 +34,7 @@ export function TeamPanel({ signedIn, onPublished, scene, onChangeBackground, me
   const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
   const hasMembers = team.some(Boolean);
+  const saved = menu.isSaved && !menu.dirty;
 
   const snapshot = { name: menu.selectedName, team, formation, avatarSize, scene, trainer };
 
@@ -68,9 +69,9 @@ export function TeamPanel({ signedIn, onPublished, scene, onChangeBackground, me
       </div>
       {hasMembers && (
         <div className="portrait-actions">
-          <button type="button" className="save-action" disabled={(menu.isSaved && !menu.dirty) || menuState === "save" || menuState === "rename"}
+          <button type="button" className="save-action" disabled={saved || menuState === "save" || menuState === "rename"}
             onClick={() => menu.selectedName ? menu.saveTeam() : setMenuState("save")}>
-            Save team
+            {saved ? "Saved" : "Save team"}
           </button>
           <SharePortrait snapshot={snapshot} renderFile={renderFile} />
           <Suspense fallback={null}>

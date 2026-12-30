@@ -82,7 +82,7 @@ test("saves the selected background per team and restores it after a reload", as
   fireEvent.click(change);
   fireEvent.click(screen.getByRole("button", { name: "Save team" }));
   expect(JSON.parse(localStorage.getItem("pokemonTeams")!)[0].scene).toBe(2);
-  expect(screen.getByRole("button", { name: "Save team" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
   load("Blue");
   expect(portrait.style.backgroundImage).toContain("field.svg");
   view.unmount();
@@ -322,7 +322,7 @@ test("starts a team from the portrait and offers sharing and saving after pickin
   fireEvent.click(screen.getByRole("button", { name: "Save team" }));
   fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "First team" } });
   fireEvent.click(screen.getByRole("button", { name: "Save Team" }));
-  expect(screen.getByRole("button", { name: "Save team" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
   expect(JSON.parse(localStorage.getItem("pokemonTeams")!)[0].name).toBe("First team");
   openTeamMenu();
   expect(screen.getByRole("button", { name: "First team", current: true })).toBeVisible();
