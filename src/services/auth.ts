@@ -1,4 +1,3 @@
-import { captchaToken } from "./captcha";
 import { createClient } from "@supabase/supabase-js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -19,7 +18,7 @@ async function ensureSession() {
   const { data, error } = await client.auth.getSession();
   if (error) throw error;
   if (!data.session) {
-    const result = await client.auth.signInAnonymously({ options: { captchaToken: await captchaToken() } });
+    const result = await client.auth.signInAnonymously();
     if (result.error) throw result.error;
   }
 }
@@ -28,9 +27,8 @@ export async function emailAuth(email: string, password: string, register: boole
   if (!client) throw new Error("Accounts unavailable");
   // Finish any guest sign-in before replacing the session.
   await pending?.catch(() => {});
-  const token = await captchaToken();
   const credentials = { email: email.trim(), password };
   return register
-    ? client.auth.signUp({ ...credentials, options: { captchaToken: token, emailRedirectTo: location.origin + location.pathname } })
-    : client.auth.signInWithPassword(token ? { ...credentials, options: { captchaToken: token } } : credentials);
+    ? client.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin + location.pathname } })
+    : client.auth.signInWithPassword(credentials);
 }

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { client, emailAuth } from "../services/auth";
-import { captchaToken } from "../services/captcha";
 
 export function ForgotPassword({ close, publishing }: { close: () => void; publishing: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -16,7 +15,7 @@ export function ForgotPassword({ close, publishing }: { close: () => void; publi
     setBusy(true);
     try {
       const response = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: location.origin + location.pathname, captchaToken: await captchaToken(),
+        redirectTo: location.origin + location.pathname,
       });
       if (response.error) throw response.error;
       setSent(true);

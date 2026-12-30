@@ -38,7 +38,7 @@ Rank requires at least two active teams outside the voter's account. Each pair a
 
 Each published snapshot stays fixed. Unpublishing retires its rating and removes it from matchmaking. Republishing starts a new record. Share links contain a copy that remains accessible after unpublishing.
 
-Open **Profile** or **Publish team** to create an account or sign in with email and password. Confirm your email before signing in. Only registered accounts can publish. Guest voting and registered accounts have separate voting histories. Clearing browser storage can create a new guest identity. Before a wide launch, verify bot protection, quotas, alerting and the moderation queue in staging. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
+Open **Profile** or **Publish team** to create an account or sign in with email and password. Confirm your email before signing in. Only registered accounts can publish. Guest voting and registered accounts have separate voting histories. Clearing browser storage can create a new guest identity. Before a wide launch, verify authentication rate limits, quotas, alerting and the moderation queue in staging. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
 
 ## Hosting
 
@@ -46,7 +46,7 @@ Deploy the contents of `build/`, including the generated `_headers` file. If you
 
 ## Ranking safety and moderation
 
-Apply migrations in filename order before releasing the client. For production, create a managed Turnstile widget for your host, set VITE_TURNSTILE_SITE_KEY in the client build and enable Turnstile with the matching secret in Supabase Auth. Keep the secret out of Vite and Git. Test guest, registration, login and reset on the allowed host. Without both settings bot protection is incomplete. Configure Auth IP limits for protection across multiple identities.
+Apply migrations in filename order before releasing the client. Configure Supabase Auth IP rate limits and verify guest sign-in, registration, login and password recovery on your host.
 
 The ranking migration limits each identity to 60 match requests and 40 votes per minute, 20 outstanding pairs, 12 active publications, 30 publications and 10 report requests per database day. The 20-vote daily goal is separate. Failed transactions roll back counters. Use gateway controls for rejected traffic. Guest deletion anonymizes historical votes but cannot reconstruct already lost votes. Schedule cleanup of expired unvoted pairs and inactive guest accounts according to your retention policy.
 
