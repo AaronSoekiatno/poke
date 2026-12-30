@@ -102,9 +102,11 @@ test("the tenth confirmed vote offers a return to the draft and lets the voter c
   fireEvent.click(card);
   await screen.findByText("10 / 10");
   expect(screen.getByText("60%")).toBeVisible();
-  const dialog = await screen.findByRole("dialog", { name: "Daily goal complete!" }, { timeout: 2500 });
+  const dialog = await screen.findByRole("dialog", { name: "Your champion!" }, { timeout: 2500 });
   expect(dialog).toHaveTextContent("Build my team");
-  expect(dialog).toHaveTextContent("10 votes today");
+  expect(dialog).toHaveTextContent("10 matchups today");
+  expect(dialog.querySelector("figcaption")).toHaveTextContent("a0");
+  expect(dialog.querySelectorAll("[data-thumbnail]")).toHaveLength(6);
   expect(dialog).not.toHaveTextContent(/account|publish/i);
   fireEvent.click(screen.getByText("Keep voting"));
   expect(await screen.findByLabelText("Vote for b0")).toBeEnabled();
@@ -125,11 +127,14 @@ test("a delayed daily count still prompts after Next without skipping the new ma
   service.vote.mockReset().mockResolvedValue({ left: 60, total: 5 });
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   render(<App />);
-  fireEvent.click(await screen.findByLabelText("Vote for first0"));
+  fireEvent.click(await screen.findByLabelText("Vote for first6"));
   fireEvent.click(await screen.findByText("Next matchup"));
   await screen.findByLabelText("Vote for next0");
   await act(async () => confirm(10));
-  await screen.findByRole("dialog", { name: "Daily goal complete!" }, { timeout: 2500 });
+  const dialog = await screen.findByRole("dialog", { name: "Your champion!" }, { timeout: 2500 });
+  // The voter chose the right team even though it lost the aggregate vote.
+  expect(dialog.querySelector("figcaption")).toHaveTextContent("first6");
+  expect(dialog.querySelector("[data-thumbnail]")).toHaveAttribute("data-thumbnail", "7");
   fireEvent.click(screen.getByText("Keep voting"));
   expect(screen.getByLabelText("Vote for next0")).toBeEnabled();
   expect(service.nextMatch).toHaveBeenCalledTimes(2);

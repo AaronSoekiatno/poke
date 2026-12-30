@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import { goal } from "./DailyGoal";
+import { PublishedPortrait } from "./PublishedPortrait";
+import type { SharedTeam } from "../services/teamLink";
+import type { DexEntry } from "../types";
 
-export default function GoalDialog({ onBuild, dismiss, keepVoting }: {
+export default function GoalDialog({ champion, catalog, onBuild, dismiss, keepVoting }: {
+  champion: SharedTeam; catalog: DexEntry[];
   onBuild: () => void; dismiss: () => void; keepVoting: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -15,17 +19,26 @@ export default function GoalDialog({ onBuild, dismiss, keepVoting }: {
     };
   }, []);
 
-  return <dialog ref={dialog} className="goal-dialog" aria-labelledby="goal-title" aria-describedby="goal-description"
+  return <dialog ref={dialog} className="goal-dialog" aria-labelledby="goal-title" aria-describedby="champion-name goal-description"
     onCancel={dismiss} onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
     <div>
       <span className="goal-badge">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none">
           <path d="M4 10l4 4 8-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        {goal} votes today
+        Daily goal complete
       </span>
-      <h2 id="goal-title">Daily goal complete!</h2>
-      <p id="goal-description">Which six would you pick? Build your own team and see how it looks.</p>
+      <h2 id="goal-title">Your champion!</h2>
+      <figure className="goal-champion">
+        <PublishedPortrait entry={champion} catalog={catalog} />
+        <figcaption id="champion-name">
+          <svg aria-hidden="true" width="23" height="21" viewBox="0 0 24 22" fill="#ffd447" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M4 16 2 5l6 5 4-8 4 8 6-5-2 11zM4 19h16" />
+          </svg>
+          {champion.name}
+        </figcaption>
+      </figure>
+      <p id="goal-description">You’ve ranked {goal} matchups today. Think you can build a better team?</p>
       <button className="landing-button" onClick={() => {
         dialog.current?.close();
         dismiss();

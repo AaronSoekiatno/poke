@@ -38,7 +38,7 @@ export function RankPlaceholder() {
   return <div className="placeholder" aria-hidden="true">
     <div className="build-intro">
       <h1>Which team dynamic is better?</h1>
-      <p>Choose a portrait to vote.</p>
+      <p>Pick a team. Your choice stays for the next round.</p>
       <div className="goal-space" />
     </div>
     <div className="rank-pair">
@@ -58,9 +58,9 @@ function failure(reason: { code?: string } | null): Failure {
 }
 const limitMessage = "Please wait a minute before trying again.";
 export function Rank({ catalog, onBuild }: { catalog: DexEntry[]; onBuild?: () => void }) {
-  const [lastVote, setLastVote] = useState<string>();
+  const [lastVote, setLastVote] = useState<{ id: string; champion: SharedTeam }>();
   const [goalVote, setGoalVote] = useState<string>();
-  const count = useDailyVotes(lastVote, setGoalVote);
+  const count = useDailyVotes(lastVote?.id, setGoalVote);
   const [match, setMatch] = useState<Match>();
   const [advancing, setAdvancing] = useState(false);
   const [failed, setFailed] = useState<Failure>();
@@ -100,7 +100,8 @@ export function Rank({ catalog, onBuild }: { catalog: DexEntry[]; onBuild?: () =
       focusFirst={!!request.previous && request.previous !== match.id} advance={() => load(match.id)}
       submit={async side => {
         const result = await vote(match, side);
-        setLastVote(match.id);
+        // Capture the chosen portrait before prefetch or Next can replace the pair.
+        setLastVote({ id: match.id, champion: match.pair[side] });
         upcoming.current = fetchMatch(catalog, match.id).catch(failure);
         return result;
       }} />;
@@ -108,15 +109,16 @@ export function Rank({ catalog, onBuild }: { catalog: DexEntry[]; onBuild?: () =
     content = <div className="build-intro">
       {failed ? <p role="alert">{failed === "limited" ? limitMessage : "Could not load a matchup. Check your connection."}</p> :
         <h1>{match === "short" ? "More teams are needed to start ranking." :
-          request.previous && request.previous !== lastVote ? "No other matchups right now." : "You’re all caught up!"}</h1>}
+          request.previous && request.previous !== lastVote?.id ? "No other matchups right now." : "You’re all caught up!"}</h1>}
       <DailyGoal count={count} />
       <button className="landing-button" onClick={() => load()}>Try again</button>
     </div>;
   } else content = <RankPlaceholder />;
   return <>
     {content}
-    {showGoal && goalVote && <Suspense fallback={null}>
-      <GoalDialog onBuild={onBuild} dismiss={() => setGoalVote(undefined)} keepVoting={keepVoting} />
+    {showGoal && lastVote && goalVote === lastVote.id && <Suspense fallback={null}>
+      <GoalDialog champion={lastVote.champion} catalog={catalog}
+        onBuild={onBuild} dismiss={() => setGoalVote(undefined)} keepVoting={keepVoting} />
     </Suspense>}
   </>;
 }
@@ -169,7 +171,7 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
   return <>
     <div className="build-intro">
       <h1>Which team dynamic is better?</h1>
-      <p>{result ? result.total + (result.total === 1 ? " vote" : " votes") + " in this matchup" : "Choose a portrait to vote."}</p>
+      <p>{result ? result.total + (result.total === 1 ? " vote" : " votes") + " in this matchup" : "Pick a team. Your choice stays for the next round."}</p>
       <DailyGoal count={count} />
     </div>
     <div className="rank-pair" aria-busy={advancing}>

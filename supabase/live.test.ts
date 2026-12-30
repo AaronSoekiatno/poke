@@ -28,6 +28,7 @@ test("live ranking across registered and anonymous identities", async () => {
     await db.exec(readFileSync("supabase/migrations/20261221000700_ranking_safety.sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/20261221000900_ranking_availability.sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/20261221001000_error_counts.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261230000100_king_of_the_hill.sql", "utf8"));
     await db.exec("set role anon");
     await expect(call("count_client_error","script")).rejects.toThrow(/permission denied/);
     await expect(call("next_matchup")).rejects.toThrow(/permission denied/);
@@ -80,6 +81,66 @@ test("live ranking across registered and anonymous identities", async () => {
     await login(alice);
     const c = await publish("Third");
     await login(guest);
+    // The original winner stays in its display slot. With only three teams
+    // the third vote exhausts the pool, even when the chosen side changes.
+    const ids = (round: { pair: { id: string }[] }) => round.pair.map(t => t.id);
+    const side = ids(match).indexOf(a);
+    await db.exec("begin");
+    const defended = await call("next_matchup", match.id);
+    expect(ids(defended)[side]).toBe(a);
+    expect(ids(defended)[1 - side]).toBe(c);
+    await call("cast_vote", defended.id, c);
+    const upset = await call("next_matchup", defended.id);
+    expect(ids(upset)[1 - side]).toBe(c);
+    expect(ids(upset)[side]).toBe(b);
+    await call("cast_vote", upset.id, b);
+    expect(await call("next_matchup", upset.id)).toBeNull();
+    await db.exec("rollback");
+
+    await db.exec("begin");
+    const defense = await call("next_matchup", match.id);
+    await call("cast_vote", defense.id, a);
+    // A has no valid opponents, but B and C can still compete.
+    expect(ids(await call("next_matchup", defense.id)).sort()).toEqual([b,c].sort());
+    await db.exec("rollback");
+
+    await db.exec("begin");
+    await login(alice);
+    const d = await publish("Fourth");
+    await login(guest);
+    const skipped = await call("next_matchup", match.id);
+    const replacement = await call("next_matchup", skipped.id);
+    expect(ids(replacement)[side]).toBe(a);
+    expect([ids(skipped)[1 - side], ids(replacement)[1 - side]].sort()).toEqual([c,d].sort());
+    const another = await call("next_matchup", replacement.id);
+    expect(ids(another)).toEqual(ids(skipped));
+    await call("cast_vote", another.id, a);
+    expect(ids(await call("next_matchup", another.id))).toEqual(ids(replacement));
+    await login(alice);
+    await call("unpublish_team", a);
+    await login(guest);
+    expect(ids(await call("next_matchup", another.id))).not.toContain(a);
+    await db.exec("rollback");
+
+    // Repeated skips reach even the more frequently rated opponent, and
+    // another voter's previous matchup cannot supply a champion.
+    await db.exec("begin");
+    await login(alice);
+    const fourth = await publish("Fourth");
+    const fifth = await publish("Fifth");
+    await db.exec("reset role");
+    await db.query("update team_ratings set wins = 10 where team_id = $1", [fifth]);
+    await login(guest);
+    const one = await call("next_matchup", match.id);
+    const two = await call("next_matchup", one.id);
+    const three = await call("next_matchup", two.id);
+    expect([one,two,three].map(round => ids(round)[side])).toEqual([a,a,a]);
+    expect([one,two].map(round => ids(round)[1-side]).sort()).toEqual([c,fourth].sort());
+    expect(ids(three)[1-side]).toBe(fifth);
+    await login(secondGuest);
+    expect(ids(await call("next_matchup", match.id)).sort()).toEqual([c,fourth].sort());
+    await db.exec("rollback");
+
     const stale = await call("next_matchup");
     await login(alice);
     await call("unpublish_team", c);
@@ -123,6 +184,23 @@ test("live ranking across registered and anonymous identities", async () => {
     });
     expect(new Set(lineups).size).toBe(79);
     expect(scenes).toEqual([27, 26, 26]);
+    // Run a complete daily goal through the same public calls as the app.
+    await db.exec("begin");
+    await login(guest);
+    let round = await call("next_matchup");
+    const voted = new Set<string>();
+    for (let i = 0; i < 10; i++) {
+      const slot = i % 2;
+      const choice = ids(round)[slot];
+      voted.add(ids(round).sort().join("/"));
+      await call("cast_vote", round.id, choice);
+      round = await call("next_matchup", round.id);
+      expect(ids(round)[slot]).toBe(choice);
+    }
+    expect(voted.size).toBe(10);
+    expect(voted.has(ids(round).sort().join("/"))).toBe(false);
+    expect(await today()).toBe(10);
+    await db.exec("rollback");
     await login(bob);
     expect(await today()).toBe(0);
     expect(await profile()).toMatchObject([{ id: b, losses: 2, total: 81 }]);

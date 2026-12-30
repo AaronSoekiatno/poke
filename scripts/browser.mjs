@@ -10,6 +10,7 @@ const fakeAuth = `
   let session = null;
   let library = [];
   let votes = 9;
+  let winner;
   let notify;
   window.counts = [];
   export const client = {
@@ -25,6 +26,7 @@ const fakeAuth = `
       if (method === "count_client_error") window.counts.push(args);
       if (method === "cast_vote") {
         votes++;
+        winner = args.p_winner;
         return { data: {team_a:"Alpha", votes_a:3, total:4} };
       }
       if (method === "change_save") {
@@ -32,12 +34,17 @@ const fakeAuth = `
         library = [{ ...args.p_data, version: 1, revision: 1, id: "saved" }];
         return { data: library };
       }
-      const rows = ["Alpha","Beta"].map((name,index) => ({
+      const rows = ["Alpha","Beta","Gamma","Delta","Echo"].map((name,index) => ({
         id: name, wins: 2, losses: 1, global_rank: 1, total: 2,
-        snapshot: { data: [1,name,[[1],[2],[3],[4],[5],[6]],0,0,90,index,true] }
+        snapshot: { data: [1,name,[[1],[2],[3],[4],[5],[6]],0,0,90,index % 3,true] }
       }));
+      if (method === "next_matchup") {
+        const round = args.p_previous ? Number(args.p_previous) + 1 : 1;
+        const pair = round === 1 ? [0,1] : winner === "Alpha" ? [0,round] : [4,3];
+        return {data: {id:String(round),pair:pair.map(i => rows[i])}};
+      }
       return {data: {
-        saved_library: library, my_ranked_teams: rows, next_matchup: {id:"match-" + votes, pair:rows},
+        saved_library: library, my_ranked_teams: rows.slice(0,2),
         daily_vote_count: votes, has_ranking_pool: true,
       }[method]};
     },
@@ -116,14 +123,16 @@ try {
     assert.equal(await page.getByRole("dialog").count(),0);
     assert.equal(await button(page,"Sign in").evaluate(el => el.nextElementSibling.textContent),"Forgot password?");
   };
-  const goal = page => page.getByRole("dialog", {name:"Daily goal complete!"});
+  const goal = page => page.getByRole("dialog", {name:"Your champion!"});
   const guest = await context.newPage();
   await guest.goto(origin);
   await guest.evaluate(() => localStorage.removeItem("pokemonDraft.v1"));
   await guest.reload();
   await guest.setViewportSize({width:320,height:720});
-  await button(guest,"Vote for Alpha").click();
+  await button(guest,"Vote for Beta").click();
   await goal(guest).waitFor();
+  assert.equal(await goal(guest).locator("figcaption").textContent(),"Beta");
+  assert.equal(await goal(guest).locator(".member").count(),6);
   assert.ok(await goal(guest).evaluate(el => el.scrollWidth <= el.clientWidth));
   await button(guest,"Build my team").click();
   await guest.locator("#build-title:focus").waitFor();
@@ -132,13 +141,23 @@ try {
 
   await button(a,"Vote for Alpha").click();
   await goal(a).waitFor();
-  await goal(a).getByText("10 votes today").waitFor();
+  await goal(a).getByText(/10 matchups today/).waitFor();
+  assert.equal(await goal(a).locator("figcaption").textContent(),"Alpha");
   await goal(a).getByText("Build my team").waitFor();
   await button(a,"Keep voting").click();
-  await button(a,"Vote for Beta").click();
+  const pairNames = () => a.locator(".rank-caption strong").allTextContents();
+  await button(a,"Vote for Gamma").waitFor();
+  assert.deepEqual(await pairNames(),["Alpha","Gamma"]);
+  await button(a,"Skip").click();
+  await button(a,"Vote for Delta").click();
+  assert.deepEqual(await pairNames(),["Alpha","Delta"]);
   await a.getByRole("progressbar", {name:"Daily voting goal"}).waitFor();
   await a.locator('[aria-valuetext="11 votes today, goal 10"]').waitFor();
   assert.equal(await a.locator(".goal-dialog").count(),0);
+  await button(a,"Next matchup").click();
+  await button(a,"Vote for Echo").waitFor();
+  assert.deepEqual(await pairNames(),["Echo","Delta"]);
+  console.log("The winner stays on its side across a skip and a challenger win");
   await button(b,"Save team").click();
   await checkProfileSignIn(b,"save");
   await button(b,"Customize").click();
