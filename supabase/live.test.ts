@@ -25,6 +25,7 @@ test("live ranking across registered and anonymous identities", async () => {
       insert into auth.users values ('${alice}',false), ('${bob}',false), ('${guest}',true), ('${secondGuest}',true);`);
     for (const file of ["20261221000100_ranking", "20261221000200_live_ranking", "20261221000300_starter_teams"])
       await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261221000700_ranking_safety.sql", "utf8"));
     await db.exec("set role anon");
     await expect(call("next_matchup")).rejects.toThrow(/permission denied/);
     await login(guest);
@@ -137,6 +138,26 @@ test("live ranking across registered and anonymous identities", async () => {
       select count(*)::int as n, sum(wins+losses)::int as played
       from teams join team_ratings on team_id=id where owner_id is null
     `)).rows).toEqual([{ n: 79, played: 2 }]);
+    await login(guest);
+    await expect(call("report_team", guestMatch.id, a)).rejects.toThrow(/unavailable/);
+    await call("report_team", guestMatch.id, guestMatch.pair[0].id);
+    await expect(db.query("select * from ranking_private.reports")).rejects.toThrow(/permission denied/);
+    await expect(db.query("select ranking_private.next_matchup(null)")).rejects.toThrow(/permission denied/);
+    await login(alice);
+    await expect(publish("https://example.org")).rejects.toThrow(/Invalid public/);
+    for (let i = 0; i < 12; i++) await publish("Test " + i);
+    await expect(publish("Too many")).rejects.toThrow(/limit/);
+    await db.exec("reset role");
+    await db.query("update ranking_private.usage set hits = 60, bucket = date_trunc('minute',now()) where actor=$1 and operation='match'", [guest]);
+    await login(guest);
+    await expect(call("next_matchup")).rejects.toThrow(/Rate limit/);
+    await db.exec("reset role");
+    const totals = async () => (await db.query("select (select count(*) from votes) votes, sum(wins) wins, sum(losses) losses from team_ratings")).rows;
+    const before = await totals();
+    await db.query("delete from auth.users where id=$1", [guest]);
+    expect(await totals()).toEqual(before);
+    expect((await db.query("select voter_id from votes where matchup_id=$1", [guestMatch.id])).rows)
+      .toEqual([{ voter_id: null }]);
   } finally {
     await db.close();
   }

@@ -148,3 +148,14 @@ test("profile shows the published snapshot, checks confirmation and refreshes af
   expect(await screen.findByText(/Publish your first team/)).toBeVisible();
   expect(rpc).toHaveBeenCalledWith("unpublish_team", { p_team: "a" });
 });
+
+test("reports only the selected team without voting", async ({ onTestFinished }) => {
+  rpc.mockReset().mockResolvedValueOnce({ data: { id: "match", pair: [first, second] } }).mockResolvedValue({ data: null });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  onTestFinished(() => confirm.mockRestore());
+  render(<Rank catalog={dex} />);
+  fireEvent.click(await screen.findByLabelText("Report Second"));
+  expect(await screen.findByText("Reported")).toBeDisabled();
+  expect(rpc).toHaveBeenLastCalledWith("report_team", { p_matchup: "match", p_team: "b" });
+  expect(screen.getByLabelText("Vote for Second")).toBeEnabled();
+});

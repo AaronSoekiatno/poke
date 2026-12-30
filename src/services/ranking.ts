@@ -25,6 +25,10 @@ export function publish(snapshot: SharedTeam) {
   return rpc<string>("publish_team", { p_data: teamData(snapshot) });
 }
 
+export function reportTeam(matchup: string, team: string) {
+  return rpc<void>("report_team", { p_matchup: matchup, p_team: team });
+}
+
 export function unpublish(id: string) {
   return rpc<void>("unpublish_team", { p_team: id });
 }

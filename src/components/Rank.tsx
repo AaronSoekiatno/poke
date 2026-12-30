@@ -4,7 +4,7 @@ import { playHandheld } from "../services/handheldAudio";
 import { thumbnailUrl } from "../services/thumbnail";
 import type { DexEntry } from "../types";
 import { PublishedPortrait } from "./PublishedPortrait";
-import { nextMatch, vote } from "../services/ranking";
+import { nextMatch, reportTeam, vote } from "../services/ranking";
 import { backgrounds, type SharedTeam } from "../services/teamLink";
 
 async function fetchMatch(catalog: DexEntry[], previous?: string) {
@@ -79,7 +79,7 @@ export function Rank({ catalog }: { catalog: DexEntry[] }) {
     <button className="landing-button" onClick={() => load()}>Try again</button>
   </div>;
   if (!match) return <RankPlaceholder />;
-  return <MatchView key={match.id} pair={match.pair} catalog={catalog} count={count} advancing={advancing} failed={failed}
+  return <MatchView key={match.id} matchup={match.id} pair={match.pair} catalog={catalog} count={count} advancing={advancing} failed={failed}
     focusFirst={!!request.previous && request.previous !== match.id} advance={() => load(match.id)}
     submit={async side => {
       const result = await vote(match, side);
@@ -90,12 +90,24 @@ export function Rank({ catalog }: { catalog: DexEntry[] }) {
 }
 
 type Result = { left: number; total: number };
-function MatchView({ pair, catalog, count, advancing, failed, focusFirst, submit, advance }: {
-  pair: SharedTeam[]; catalog: DexEntry[]; count: number | null | undefined; focusFirst: boolean;
+function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirst, submit, advance }: {
+  matchup: string; pair: (SharedTeam & { id: string })[]; catalog: DexEntry[]; count: number | null | undefined; focusFirst: boolean;
   advancing: boolean; failed: boolean;
   submit: (side: number) => Promise<Result>; advance: () => void;
 }) {
   const [result, setResult] = useState<(Result & { side: number })>();
+  const [reported, setReported] = useState<string[]>([]);
+  const [reportError, setReportError] = useState("");
+  async function report(team: SharedTeam & { id: string }) {
+    if (!window.confirm("Report “" + team.name + "” for an inappropriate name?")) return;
+    setReportError("");
+    try {
+      await reportTeam(matchup, team.id);
+      setReported(previous => [...previous, team.id]);
+    } catch {
+      setReportError("Could not send the report. Please try again later.");
+    }
+  }
   const [voteFailed, setVoteFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const action = useRef<HTMLButtonElement>(null);
@@ -133,6 +145,10 @@ function MatchView({ pair, catalog, count, advancing, failed, focusFirst, submit
           <PublishedPortrait entry={entry} catalog={catalog} />
           <div className="rank-caption" aria-live="polite">
             <strong>{entry.name}</strong>
+            <button className="report-team" type="button" disabled={reported.includes(entry.id)}
+              title="Report name" aria-label={"Report " + entry.name} onClick={() => report(entry)}>
+              {reported.includes(entry.id) ? "Reported" : "⚑"}
+            </button>
             {choice === side && <span>Your choice</span>}
             {choice !== null && <b>{percent}%</b>}
           </div>
@@ -146,6 +162,7 @@ function MatchView({ pair, catalog, count, advancing, failed, focusFirst, submit
       <span className="versus" aria-hidden="true">VS</span>
     </div>
     <div className="rank-footer">
+      {reportError && <p role="alert">{reportError}</p>}
       {failed && <p role="alert">Could not load the next matchup. Try again.</p>}
       {voteFailed && !advancing && !failed && <p role="alert">Vote could not be confirmed. Retry or skip this matchup.</p>}
       <button type="button" className={choice === null ? "rank-skip" : "landing-button"} ref={action}

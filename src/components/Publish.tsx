@@ -40,8 +40,14 @@ export function Publish({ signedIn, snapshot, onPublished }: {
       setOpen(false);
       onPublished();
     } catch (reason) {
-      setError((reason as { code?: string } | null)?.code === "23505" ?
-        "You already have a published team with this name." : "Couldn’t publish this team. Please try again.");
+      const messages: Record<string, string> = {
+        "23505": "You already have a published team with this name.",
+        PT422: "Use a name without links, email addresses or invisible characters.",
+        PT409: "You have 12 published teams. Unpublish one first.",
+        PT429: "Daily publishing limit reached. Try again tomorrow.",
+        PT403: "Publishing is suspended for this account.",
+      };
+      setError(messages[(reason as { code?: string })?.code ?? ""] ?? "Couldn’t publish this team. Please try again.");
     } finally {
       setBusy(false);
     }

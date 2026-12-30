@@ -49,7 +49,9 @@
   padding: 6px 8px 0; min-height: 48px;
   font-size: clamp(17px, 4cqi, 24px); letter-spacing: -.035em;
 }
-.rank-caption strong { margin-right: auto; font-weight: 850; }
+.rank-caption .report-team { position: relative; z-index: 1; order: 3; min-width: 36px; min-height: 40px; font-size: 20px; }
+.rank-caption .report-team:disabled { font-size: 12px; }
+.rank-caption strong { overflow-wrap: anywhere; margin-right: auto; font-weight: 850; }
 .rank-caption span { font-size: 13px; font-weight: 650; }
 .rank-meter { height: 6px; background: #19253620; border-radius: 8px; overflow: hidden; margin: 4px 8px; }
 .rank-meter i { display: block; height: 100%; background: var(--ink); transform-origin: left; }

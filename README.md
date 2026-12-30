@@ -42,3 +42,18 @@ Open **Profile** or **Publish team** to create an account or sign in with email 
 ## Hosting
 
 Deploy the contents of `build/`, including the generated `_headers` file. If your host ignores that file, configure the listed response headers for all paths in the host's settings. The HTML fallback enforces resource restrictions and referrer privacy. Framing protection, MIME sniffing prevention, and browser permission restrictions require HTTP headers.
+
+## Ranking safety and moderation
+
+Apply migrations in filename order before releasing the client. For production, create a managed Turnstile widget for your host, set VITE_TURNSTILE_SITE_KEY in the client build and enable Turnstile with the matching secret in Supabase Auth. Keep the secret out of Vite and Git. Test guest, registration, login and reset on the allowed host. Without both settings bot protection is incomplete. Configure Auth IP limits for protection across multiple identities.
+
+The ranking migration limits each identity to 60 match requests and 40 votes per minute, 20 outstanding pairs, 12 active publications, 30 publications and 10 report requests per database day. The 20-vote daily goal is separate. Failed transactions roll back counters. Use gateway controls for rejected traffic. Guest deletion anonymizes historical votes but cannot reconstruct already lost votes. Schedule cleanup of expired unvoted pairs and inactive guest accounts according to your retention policy.
+
+Use a privileged SQL console to review reports. The two flags withdraw the team and suspend future publishing respectively. Both false dismisses a report.
+
+```sql
+select t.id,t.name,count(*) as reports from ranking_private.reports r
+join public.teams t on t.id=r.team where reviewed_at is null group by t.id;
+-- After review, substitute the chosen team ID.
+-- select ranking_private.review('team UUID', true, false);
+```
