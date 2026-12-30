@@ -1,7 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { useState, type MouseEvent } from "react";
 import { playHandheld } from "../services/handheldAudio";
-import { Account } from "./Account";
+import { SessionStatus } from "./Account";
 
 export type Page = "customize" | "rank" | "profile";
 
@@ -45,7 +45,7 @@ export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
           {tabs.map(tab =>
             <button type="button" key={tab} aria-current={page === tab ? "page" : undefined}
               onClick={() => onNavigate(tab)}>{tab[0].toUpperCase() + tab.slice(1)}</button>)}
-          <Account ranking={page !== "profile"} user={user} onSession={onSession} />
+          <SessionStatus ranking={page !== "profile"} user={user} onSession={onSession} />
         </nav>
       </div>
     </header>

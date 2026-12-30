@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { client, startGuest } from "../services/auth";
 
-export function Account({ ranking, user, onSession }: {
+export function SessionStatus({ ranking, user, onSession }: {
   ranking: boolean; user: User | null; onSession: (user: User | null) => void;
 }) {
   const [busy, setBusy] = useState(true);
@@ -36,6 +36,15 @@ export function Account({ ranking, user, onSession }: {
     </span> : null;
   }
 
+  return null;
+}
+
+export function ProfileAccount({ user }: { user: User }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const name = typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim();
+  const displayName = name && !name.includes("@") ? name : null;
+
   async function signOut() {
     if (!client) return;
     setBusy(true);
@@ -49,8 +58,12 @@ export function Account({ ranking, user, onSession }: {
     }
   }
 
-  return <>
-    <button type="button" disabled={busy} onClick={signOut} title={user.email}>Sign out</button>
+  return <div className="profile-account">
+    <div>
+      {displayName && <p>Trainer profile</p>}
+      <h1>{displayName || "My profile"}</h1>
+    </div>
+    <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
     {error && <span role="alert">{error}</span>}
-  </>;
+  </div>;
 }

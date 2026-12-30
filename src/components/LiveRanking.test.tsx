@@ -104,7 +104,7 @@ test("profile shows the published snapshot, checks confirmation and refreshes af
   rpc.mockReset().mockResolvedValueOnce({ data: [{ ...first, global_rank: 4, total: 11, wins: 8, losses: 2 }] })
     .mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: [] });
   const confirm = vi.spyOn(window,"confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-  render(<Profile name="Trainer" catalog={dex} customize={vi.fn()} />);
+  render(<Profile catalog={dex} customize={vi.fn()} />);
   expect(await screen.findByText("#4 / 11")).toBeVisible();
   expect(screen.getByText("80%")).toBeVisible();
   const portrait = screen.getByLabelText("Team portrait");

@@ -75,6 +75,11 @@ test("email registration waits for confirmation and password sign-in opens Profi
   expect(screen.queryByText("My published teams")).toBeNull();
   fireEvent.click(screen.getByText("Sign in"));
   expect(await screen.findByText("My published teams")).toBeVisible();
+  const nav = within(screen.getByRole("navigation"));
+  expect(nav.getAllByRole("button").map(button => button.textContent)).toEqual(["Rank", "Customize", "Profile"]);
+  expect(nav.getByText("Profile")).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("heading", { name: "My profile" })).toBeVisible();
+  expect(screen.queryByText(/trainer@example.com/)).toBeNull();
   expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "trainer@example.com", password: "test-password" });
 });
 
@@ -131,17 +136,27 @@ test("sign-in keeps both entries and separates credential errors from service fa
 test("an existing registered session can sign out from Profile and see the email form", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   auth.onAuthStateChange.mockImplementationOnce(notify => {
-    notify("INITIAL_SESSION", { user: { id: "trainer", is_anonymous: false } });
-    auth.signOut.mockImplementationOnce(async () => {
+    notify("INITIAL_SESSION", { user: { id: "trainer", is_anonymous: false,
+      email: "trainer@example.com", user_metadata: { full_name: "Avery" } } });
+    auth.signOut.mockRejectedValueOnce(new Error("offline")).mockImplementationOnce(async () => {
       notify("SIGNED_OUT", null);
       return { error: null };
     });
     return { data: { subscription: { unsubscribe: vi.fn() } } };
   });
   render(<App />);
+  expect(screen.queryByText("Sign out")).toBeNull();
   fireEvent.click(screen.getByText("Profile"));
   expect(await screen.findByText("My published teams")).toBeVisible();
-  fireEvent.click(screen.getByText("Sign out"));
+  const signOut = within(screen.getByRole("main")).getByRole("button", { name: "Sign out" });
+  expect(screen.getByRole("heading", { name: "Avery" })).toBeVisible();
+  expect(screen.queryByText(/trainer@example.com/)).toBeNull();
+  fireEvent.click(signOut);
+  expect(await screen.findByText(/sign out. Try again/)).toBeVisible();
+  expect(signOut).toBeEnabled();
+  fireEvent.click(signOut);
   expect(await screen.findByLabelText("Email")).toBeVisible();
+  expect(screen.queryByText("Sign out")).toBeNull();
+  expect(screen.getByText("Profile")).toHaveAttribute("aria-current", "page");
   expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
 });

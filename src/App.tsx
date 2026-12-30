@@ -4,6 +4,7 @@ import { Rank, RankPlaceholder } from "./components/Rank";
 import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
+import { ProfileAccount } from "./components/Account";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
@@ -125,13 +126,13 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     <>
       <SiteHeader page={page} user={user} onNavigate={navigate} onSession={setUser} />
       {profile && <main className="landing">
+        {configured && signedIn && <ProfileAccount key={user.id} user={user} />}
         <Suspense fallback={profilePreview}>
           {!configured ? customize :
             !signedIn ? <EmailForm /> :
             dex.failed ? catalogError :
             !dex.list ? profilePreview :
-            <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")}
-            name={typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : user.email || "Trainer profile"} />}
+            <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")} />}
         </Suspense>
       </main>}
       <main className="home" ref={home} hidden={profile}>

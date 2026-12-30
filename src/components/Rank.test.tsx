@@ -12,7 +12,7 @@ const service = vi.hoisted(() => ({
 vi.mock("../services/ranking", () => service);
 vi.mock("./Account", async () => {
   const { useEffect } = await import("react");
-  return { Account: ({ onSession }: { onSession: (user: object) => void }) => {
+  return { SessionStatus: ({ onSession }: { onSession: (user: object) => void }) => {
     useEffect(() => onSession({ id: "guest", is_anonymous: true }), [onSession]);
     return null;
   } };

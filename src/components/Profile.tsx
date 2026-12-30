@@ -6,7 +6,7 @@ import { PublishedPortrait } from "./PublishedPortrait";
 
 type Teams = Awaited<ReturnType<typeof myTeams>>;
 
-export function Profile({ catalog, name, customize }: { catalog: DexEntry[]; name: string; customize: () => void }) {
+export function Profile({ catalog, customize }: { catalog: DexEntry[]; customize: () => void }) {
   const [teams, setTeams] = useState<Teams>();
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -39,15 +39,15 @@ export function Profile({ catalog, name, customize }: { catalog: DexEntry[]; nam
   }
 
   return <>
-    <div className="build-intro">
-      <h1>{name}</h1>
-      <p>My published teams</p>
+    <div className="published-heading">
+      <h2>My published teams</h2>
+      {teams && <span>{teams.length}</span>}
     </div>
     {failed && <><p role="alert">Could not load your teams.</p>
       <button className="landing-button" onClick={() => setRefresh(refresh + 1)}>Retry</button></>}
-    {teams?.length === 0 && <div className="rank-footer">
+    {teams?.length === 0 && <div className="profile-empty">
       <p>Publish your first team to see how it ranks.</p>
-      <button className="landing-button" onClick={customize}>Customize</button>
+      <button className="landing-button" onClick={customize}>Build a team</button>
     </div>}
     {!teams && !failed && <div className="placeholder published-grid" aria-hidden="true">
       <article className="rank-card"><div className="portrait" /><i /><i /></article>
@@ -58,7 +58,7 @@ export function Profile({ catalog, name, customize }: { catalog: DexEntry[]; nam
         const link = teamLink(entry);
         return <article className="rank-card" key={entry.id}>
           <PublishedPortrait entry={entry} catalog={catalog} />
-          <h2>{entry.name}</h2>
+          <h3>{entry.name}</h3>
           <dl>
             <div><dt>Global rank</dt><dd>#{entry.global_rank} / {entry.total}</dd></div>
             <div><dt>Win rate</dt><dd>{total ? Math.round(entry.wins * 100 / total) + "%" : "—"}</dd></div>
