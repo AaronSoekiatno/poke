@@ -13,6 +13,9 @@ export interface DexEntry extends Pokemon {
 export type Position = { x: number; y: number };
 export type Team = ((Pokemon & { position?: Position; scale?: number; airborne?: boolean }) | null)[];
 export type SavedTeam = {
+  id?: string;
+  revision?: number;
+  version?: 1;
   name: string;
   team: Team;
   scene?: number;

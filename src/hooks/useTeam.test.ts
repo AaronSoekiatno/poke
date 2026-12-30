@@ -83,3 +83,28 @@ test("malformed drafts are ignored and a failed manual save leaves edits recover
   first.unmount();
   expect(renderHook(() => useTeam()).result.current.team).toEqual(team);
 });
+
+test("stale tabs merge independent writes and never overwrite a renamed team", () => {
+  const a = renderHook(() => useTeam());
+  const b = renderHook(() => useTeam());
+  act(() => { a.result.current.menu.saveTeam("Alpha"); });
+  act(() => { b.result.current.menu.saveTeam("Beta"); });
+  expect(b.result.current.menu.savedTeams.map(t => t.name)).toEqual(["Alpha", "Beta"]);
+  act(() => b.result.current.menu.loadTeam("Alpha"));
+  act(() => { a.result.current.menu.renameTeam("Gamma"); });
+  act(() => { b.result.current.cycleBackground(); });
+  act(() => { expect(b.result.current.menu.saveTeam()).toBe(false); });
+  expect(b.result.current.storageError).toContain("another tab");
+  act(() => { b.result.current.menu.saveTeam("Recovered"); });
+  expect(b.result.current.menu.savedTeams.map(t => t.name)).toEqual(["Gamma", "Beta", "Recovered"]);
+});
+
+test("damaged saves remain untouched and untrusted artwork is not rendered", () => {
+  const raw = JSON.stringify([{ name: "Bad", team: [{ ...member, imageUrl: "https://example.org/pixel" }, ...team.slice(1)] }]);
+  localStorage.setItem("pokemonTeams", raw);
+  const view = renderHook(() => useTeam());
+  expect(view.result.current.menu.savedTeams).toEqual([]);
+  expect(view.result.current.storageError).toContain("paused");
+  act(() => { expect(view.result.current.menu.saveTeam("New")).toBe(false); });
+  expect(localStorage.getItem("pokemonTeams")).toBe(raw);
+});

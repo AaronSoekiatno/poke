@@ -76,6 +76,12 @@ export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, di
     setMenuState(mode);
   }
 
+  function closeOnSuccess(result: boolean | Promise<boolean>) {
+    if (typeof result === "boolean") {
+      if (result) close();
+    } else void result.then(success => { if (success) close(); });
+  }
+
   function submit(event: React.FormEvent) {
     event.preventDefault();
     const message = nameError(teamName);
@@ -84,7 +90,7 @@ export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, di
       input.current?.focus();
       return;
     }
-    if (editing === "save" ? saveTeam(teamName) : renameTeam(teamName)) close();
+    closeOnSuccess(editing === "save" ? saveTeam(teamName) : renameTeam(teamName));
   }
 
   if (editing) return (
@@ -115,7 +121,7 @@ export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, di
           <button onClick={() => edit("rename")}><Icon name="rename" />Rename Team</button>
           <button onClick={() => {
             if (!selectedName) edit("save");
-            else if (saveTeam()) close();
+            else closeOnSuccess(saveTeam());
           }}><Icon name="save" />Save Team</button>
           <button onClick={() => { newTeam(); close(); }}><Icon name="add" />New Team</button>
           <h2>Saved teams</h2>

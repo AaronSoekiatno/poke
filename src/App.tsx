@@ -149,7 +149,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
               <button className="landing-button" onClick={lineup.menu.newTeam}>Build your own team</button>
             </> : <p>Choose your six. Create your graphic.</p>}
           </div>
-          <div className="dex">
+          <div className="dex" inert={lineup.saving}>
             <section className="panel">
               <TeamPanel signedIn={signedIn} onPublished={() => navigate("profile")} team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
                 locked={lineup.locked}

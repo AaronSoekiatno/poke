@@ -173,7 +173,7 @@ test("renames a saved team without committing roster edits and guards unsaved ch
   expect(screen.getByRole("alert")).toHaveTextContent("already taken");
   expect(stored()).toEqual([saved, original]);
   rename(" Red ");
-  expect(stored()).toEqual([saved, { ...original, name: "Red" }]);
+  expect(stored()).toMatchObject([saved, { ...original, name: "Red", revision: 1 }]);
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   chooseTeamAction("New Team");
   load("Kanto");
@@ -182,7 +182,7 @@ test("renames a saved team without committing roster edits and guards unsaved ch
   expect(document.querySelector(".save-menu h2")!).toHaveTextContent("Red");
   expect(stored()).toHaveLength(2);
   chooseTeamAction("Save Team");
-  expect(stored()).toEqual([saved, { ...saved, name: "Red" }]);
+  expect(stored()).toMatchObject([saved, { ...saved, name: "Red", revision: 2 }]);
   chooseTeamAction("New Team");
   expect(document.querySelector(".save-menu h2")!).toHaveTextContent("Untitled Team");
   expect(confirm).toHaveBeenCalledTimes(3);
