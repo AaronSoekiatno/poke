@@ -27,9 +27,13 @@ test("live ranking across registered and anonymous identities", async () => {
       await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/20261221000700_ranking_safety.sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/20261221000900_ranking_availability.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261221001000_error_counts.sql", "utf8"));
     await db.exec("set role anon");
+    await expect(call("count_client_error","script")).rejects.toThrow(/permission denied/);
     await expect(call("next_matchup")).rejects.toThrow(/permission denied/);
     await login(guest);
+    await expect(call("count_client_error","private message")).rejects.toThrow(/category/);
+    await call("count_client_error","render");
     await expect(publish("Anonymous")).rejects.toThrow(/Sign in/);
     await login(alice);
     for (const bad of [[[1],[1],[2],[3],[4],[5]], [[1],[2]], [[1026],[2],[3],[4],[5],[6]]]) {
@@ -151,10 +155,11 @@ test("live ranking across registered and anonymous identities", async () => {
     for (let i = 0; i < 12; i++) await publish("Test " + i);
     await expect(publish("Too many")).rejects.toThrow(/limit/);
     await db.exec("reset role");
+    await db.exec("begin");
     await db.query("update ranking_private.usage set hits = 60, bucket = date_trunc('minute',now()) where actor=$1 and operation='match'", [guest]);
     await login(guest);
     await expect(call("next_matchup")).rejects.toThrow(/Rate limit/);
-    await db.exec("reset role");
+    await db.exec("rollback");
     const totals = async () => (await db.query("select (select count(*) from votes) votes, sum(wins) wins, sum(losses) losses from team_ratings")).rows;
     const before = await totals();
     await db.query("delete from auth.users where id=$1", [guest]);

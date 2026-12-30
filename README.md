@@ -6,6 +6,7 @@ Use Node.js 22.13+ on the 22.x line or Node.js 24. Run `npm ci` to install depen
 
 - `npm test` runs the Vitest suite once. Use `npm run test:watch` during development.
 - `npm run build` type-checks the project and creates a Vite production build in `build/`.
+- `npx playwright install chromium` installs the browser for `npm run test:browser`. The script runs a production build with local account and artwork fixtures.
 - `npm run preview` serves the production build locally.
 
 The catalog lives in `public/pokemon.json`. The picker uses local WebP thumbnail sheets generated from the [PokéAPI sprites repository](https://github.com/PokeAPI/sprites). Selected Pokémon still load full-resolution artwork from that repository.
@@ -37,7 +38,7 @@ Rank requires at least two active teams outside the voter's account. Each pair a
 
 Each published snapshot stays fixed. Unpublishing retires its rating and removes it from matchmaking. Republishing starts a new record. Share links contain a copy that remains accessible after unpublishing.
 
-Open **Profile** or **Publish team** to create an account or sign in with email and password. Confirm your email before signing in. Only registered accounts can publish. Guest voting and registered accounts have separate voting histories. Clearing browser storage can create a new guest identity. Before a wide launch, add abuse monitoring, rate limits and moderation for public names. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
+Open **Profile** or **Publish team** to create an account or sign in with email and password. Confirm your email before signing in. Only registered accounts can publish. Guest voting and registered accounts have separate voting histories. Clearing browser storage can create a new guest identity. Before a wide launch, verify bot protection, quotas, alerting and the moderation queue in staging. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
 
 ## Hosting
 
@@ -63,3 +64,15 @@ join public.teams t on t.id=r.team where reviewed_at is null group by t.id;
 Guest teams stay in this browser. Signed-in teams use private cloud saves (up to 200 per account). In the team menu, choose **Import from this browser** to open a guest team, then save it to make an account copy. Import leaves the guest original intact. Drafts and trainer presets are device-local and separated by account ID. Browser storage is accessible to other people using the same browser profile, so use separate browser profiles on shared devices.
 
 Apply the accounts migration before enabling cloud saves. Enable confirmed email authentication and allowlist the app root as a Supabase redirect URL. Open PKCE recovery links in the requesting browser. Verify password recovery, cross-device saves and deletion using disposable staging accounts. Deletion requires a recent password sign-in. It removes private saves, retires public teams, anonymizes previous votes and clears that account's drafts and presets on the current browser. Copies shared by link, guest saves and browser data on other devices remain.
+
+## Release checks and monitoring
+
+GitHub Actions runs tests (including a fresh database migration install), TypeScript, a production build, Chromium flows and an npm audit on pushes, pull requests and Mondays. Dependabot checks npm packages and Actions weekly. Local browser tests intercept every request and need no hosted credentials. For a staging smoke test, verify account isolation in two browser profiles, guest login, recovery mail, publishing, report review and account deletion with test data.
+
+After the error-count migration, production clients with a session can send one event per category per page. The client submits only a fixed category, never the error text, stack, page URL, credentials or team contents. In the SQL console, review daily counts with the following query.
+
+```sql
+select day,kind,events from ranking_private.error_counts order by day desc, events desc limit 28;
+```
+
+These are best-effort counts. They omit failures before the client starts or while disconnected and can be affected by repeat visits. Connect alerting to these counts through your hosting provider if needed.

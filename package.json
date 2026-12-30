@@ -14,6 +14,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:browser": "node scripts/browser.mjs",
     "test:watch": "vitest"
   },
   "devDependencies": {
@@ -27,8 +28,9 @@
     "@vitejs/plugin-react": "^6.0.0",
     "autoprefixer": "^10.4.21",
     "jsdom": "^29.0.0",
+    "playwright": "^1.61.1",
     "postcss": "^8.5.10",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.1",
     "typescript": "~6.0.3",
     "vite": "^8.0.0",
