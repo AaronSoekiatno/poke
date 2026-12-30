@@ -1,4 +1,5 @@
 import { trainerLayers, type Trainer } from "./trainer";
+import { thumbnailTile, thumbnailUrl } from "./thumbnail";
 
 async function loadImage(url: string) {
   const image = new Image();
@@ -12,12 +13,14 @@ export async function portraitFile(field: HTMLElement, scene: string, name: stri
   const width = field.clientWidth;
   const height = field.clientHeight;
   const bounds = field.getBoundingClientRect();
-  const sprites = Array.from(field.querySelectorAll<HTMLImageElement>(".member img"), image => {
+  const sprites = Array.from(field.querySelectorAll<HTMLElement>(".member img, .member [data-thumbnail]"), image => {
     const member = image.parentElement!;
     member.getAnimations?.().forEach(animation => animation.finish());
     const rect = image.getBoundingClientRect();
+    const id = Number(image.dataset.thumbnail);
     return {
-      url: image.src,
+      url: image instanceof HTMLImageElement ? image.src : thumbnailUrl(id),
+      tile: id ? thumbnailTile(id) : null,
       airborne: member.dataset.airborne === "true",
       shadowCenter: parseFloat(member.style.getPropertyValue("--shadow-center")) / 100,
       x: rect.left - bounds.left - field.clientLeft,
@@ -72,15 +75,19 @@ export async function portraitFile(field: HTMLElement, scene: string, name: stri
 
   sprites.forEach((sprite, i) => {
     const image = images[i];
-    const fit = Math.min(sprite.width / image.naturalWidth, sprite.height / image.naturalHeight);
-    const drawWidth = image.naturalWidth * fit;
-    const drawHeight = image.naturalHeight * fit;
+    const { column, row, side } = sprite.tile ?? { column: 0, row: 0, side: 1 };
+    const sw = image.naturalWidth / side;
+    const sh = image.naturalHeight / side;
+    const fit = Math.min(sprite.width / sw, sprite.height / sh);
+    const drawWidth = sw * fit;
+    const drawHeight = sh * fit;
     const center = sprite.x + sprite.width / 2;
     const bottom = sprite.y + sprite.height;
     if (!sprite.airborne) {
       shadow(center, bottom - sprite.height * sprite.shadowCenter, sprite.width * 0.36, sprite.height * 0.04, "#1c353c42");
     }
-    context.drawImage(image, center - drawWidth / 2, bottom - drawHeight, drawWidth, drawHeight);
+    context.drawImage(image, column * sw, row * sh, sw, sh,
+      center - drawWidth / 2, bottom - drawHeight, drawWidth, drawHeight);
   });
 
   // Paint last in output pixels so even a corner sprite stays behind the wordmark.

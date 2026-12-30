@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import catalog from "../../public/pokemon.json";
-import { teamData } from "../services/teamLink";
+import { teamData, teamLink } from "../services/teamLink";
 import { starter } from "../services/trainer";
 import { Rank } from "./Rank";
 import { Profile } from "./Profile";
@@ -98,6 +98,33 @@ test("a progress error leaves voting available and a later refresh restores toda
   expect(screen.queryByText("Daily progress unavailable")).toBeNull();
   fireEvent(document, new Event("visibilitychange"));
   expect(await screen.findByText("3 / 20")).toBeVisible();
+});
+
+test("Share opens the selected published team's dialog and falls back to manual copying", async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  const stats = { global_rank: 1, total: 2, wins: 1, losses: 0 };
+  rpc.mockReset().mockResolvedValue({ data: [first, second].map(row => ({ ...row, ...stats })) });
+  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("denied"));
+  const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  try {
+    render(<Profile catalog={dex} customize={vi.fn()} />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Share" }))[1]);
+    expect(screen.getByRole("dialog", { name: "Share your team" })).toBeVisible();
+    const link = teamLink({ ...team, name: "Second", team: dex.slice(6) });
+    const input = screen.getByLabelText<HTMLInputElement>("Team link");
+    expect(input).toHaveValue(link);
+    const copy = screen.getByText("Copy team link");
+    fireEvent.click(copy);
+    expect(await screen.findByText("Link copied.")).toBeVisible();
+    expect(writeText).toHaveBeenCalledWith(link);
+    fireEvent.click(copy);
+    expect(await screen.findByText("Copy the selected link manually.")).toBeVisible();
+    expect(input.selectionEnd! - input.selectionStart!).toBe(link.length);
+  } finally {
+    if (original) Object.defineProperty(navigator, "clipboard", original);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
 });
 
 test("profile shows the published snapshot, checks confirmation and refreshes after unpublishing", async () => {

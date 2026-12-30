@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { downloadPortrait } from "../services/exportPortrait";
 import { teamLink, type SharedTeam } from "../services/teamLink";
 
@@ -12,7 +13,9 @@ export function SharePortrait({ snapshot, renderFile }: { snapshot: SharedTeam; 
       </svg>
       Share
     </button>
-    {open && <ShareDialog snapshot={snapshot} renderFile={renderFile} close={() => setOpen(false)} />}
+    {open && createPortal(
+      <ShareDialog snapshot={snapshot} renderFile={renderFile} close={() => setOpen(false)} />, document.body
+    )}
   </>;
 }
 
@@ -23,6 +26,7 @@ function ShareDialog({ snapshot, renderFile, close }: {
   const input = useRef<HTMLInputElement>(null);
   const [url] = useState(() => teamLink(snapshot));
   const [file, setFile] = useState<File>();
+  const [feedback, setFeedback] = useState("");
   const prepare = useRef(renderFile);
   const pending = useRef<Promise<File> | null>(null);
 
@@ -36,8 +40,10 @@ function ShareDialog({ snapshot, renderFile, close }: {
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(url);
+      setFeedback("Link copied.");
     } catch {
       input.current?.select();
+      setFeedback("Copy the selected link manually.");
     }
   }
 
@@ -52,8 +58,9 @@ function ShareDialog({ snapshot, renderFile, close }: {
   async function copyImage(image: File) {
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
+      setFeedback("Graphic copied.");
     } catch {
-      // Leave the download action available.
+      setFeedback("Couldn’t copy the graphic. Try Download PNG.");
     }
   }
 
@@ -81,6 +88,7 @@ function ShareDialog({ snapshot, renderFile, close }: {
           <button type="button" onClick={() => downloadPortrait(file)}>Download PNG</button>
         </div>
       </>}
+      {feedback && <p role="status">{feedback}</p>}
     </dialog>
   );
 }

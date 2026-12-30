@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DexEntry } from "../types";
 import { myTeams, unpublish } from "../services/ranking";
-import { teamLink } from "../services/teamLink";
+import { backgrounds } from "../services/teamLink";
+import { portraitFile } from "../services/exportPortrait";
+import { SharePortrait } from "./SharePortrait";
 import { PublishedPortrait } from "./PublishedPortrait";
 
 type Teams = Awaited<ReturnType<typeof myTeams>>;
@@ -53,30 +55,36 @@ export function Profile({ catalog, customize }: { catalog: DexEntry[]; customize
       <article className="rank-card"><div className="portrait" /><i /><i /></article>
     </div>}
     <div className="published-grid">
-      {teams?.map(entry => {
-        const total = entry.wins + entry.losses;
-        const link = teamLink(entry);
-        return <article className="rank-card" key={entry.id}>
-          <PublishedPortrait entry={entry} catalog={catalog} />
-          <h3>{entry.name}</h3>
-          <dl>
-            <div><dt>Global rank</dt><dd>#{entry.global_rank} / {entry.total}</dd></div>
-            <div><dt>Win rate</dt><dd>{total ? Math.round(entry.wins * 100 / total) + "%" : "—"}</dd></div>
-            <div><dt>Wins</dt><dd>{entry.wins}</dd></div>
-            <div><dt>Losses</dt><dd>{entry.losses}</dd></div>
-            <div><dt>Total votes</dt><dd>{total}</dd></div>
-          </dl>
-          <footer>
-            <button className="landing-button share-action" onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(link);
-              } catch { window.prompt("Copy team link", link); }
-            }}>Share</button>
-            <button className="rank-skip" disabled={busy} onClick={() => remove(entry)}>Unpublish</button>
-          </footer>
-          {failedRemoval === entry.id && <p role="alert">Could not unpublish this team. Try again.</p>}
-        </article>;
-      })}
+      {teams?.map(entry => <PublishedCard key={entry.id} entry={entry} catalog={catalog}
+        busy={busy} failed={failedRemoval === entry.id} remove={() => remove(entry)} />)}
     </div>
   </>;
+}
+
+function PublishedCard({ entry, catalog, busy, failed, remove }: {
+  entry: Teams[number]; catalog: DexEntry[]; busy: boolean; failed: boolean; remove: () => void;
+}) {
+  const portrait = useRef<HTMLDivElement>(null);
+  const total = entry.wins + entry.losses;
+  function renderFile() {
+    return portraitFile(portrait.current!, backgrounds[entry.scene].file, entry.name,
+      0.14 * entry.avatarSize / 100, entry.trainer);
+  }
+
+  return <article className="rank-card">
+    <PublishedPortrait entry={entry} catalog={catalog} portrait={portrait} />
+    <h3>{entry.name}</h3>
+    <dl>
+      <div><dt>Global rank</dt><dd>#{entry.global_rank} / {entry.total}</dd></div>
+      <div><dt>Win rate</dt><dd>{total ? Math.round(entry.wins * 100 / total) + "%" : "—"}</dd></div>
+      <div><dt>Wins</dt><dd>{entry.wins}</dd></div>
+      <div><dt>Losses</dt><dd>{entry.losses}</dd></div>
+      <div><dt>Total votes</dt><dd>{total}</dd></div>
+    </dl>
+    <footer>
+      <SharePortrait snapshot={entry} renderFile={renderFile} />
+      <button className="rank-skip" disabled={busy} onClick={remove}>Unpublish</button>
+    </footer>
+    {failed && <p role="alert">Could not unpublish this team. Try again.</p>}
+  </article>;
 }

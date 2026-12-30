@@ -111,7 +111,7 @@ export function TeamPortrait({ portrait, team, catalog, formation, trainer, avat
         };
         if (!onMove) return (
           <span className="member" key={pokemon.id} data-airborne={airborne} style={style}>
-            <span className="rank-sprite" style={thumbnail(pokemon.id)} />
+            <span className="rank-sprite" data-thumbnail={pokemon.id} style={thumbnail(pokemon.id)} />
           </span>
         );
         const move = (next: Position) => onMove(team.map((member, slot) => {
