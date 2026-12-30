@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { AccountSettings } from "./AccountSettings";
 import { client, startGuest } from "../services/auth";
 
 export function SessionStatus({ ranking, user, onSession }: {
-  ranking: boolean; user: User | null; onSession: (user: User | null) => void;
+  ranking: boolean; user: User | null; onSession: (user: User | null, recovery?: boolean) => void;
 }) {
   const [busy, setBusy] = useState(true);
   const [retry, setRetry] = useState(0);
@@ -11,8 +12,8 @@ export function SessionStatus({ ranking, user, onSession }: {
 
   useEffect(() => {
     if (!client) return;
-    const { data } = client.auth.onAuthStateChange((_, session) => {
-      onSession(session?.user ?? null);
+    const { data } = client.auth.onAuthStateChange((event, session) => {
+      onSession(session?.user ?? null, event === "PASSWORD_RECOVERY");
       setError("");
       setBusy(false);
     });
@@ -39,7 +40,7 @@ export function SessionStatus({ ranking, user, onSession }: {
   return null;
 }
 
-export function ProfileAccount({ user }: { user: User }) {
+export function ProfileAccount({ user, recovery, finishRecovery }: { user: User; recovery: boolean; finishRecovery: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const name = typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim();
@@ -58,12 +59,15 @@ export function ProfileAccount({ user }: { user: User }) {
     }
   }
 
-  return <div className="profile-account">
-    <div>
-      {displayName && <p>Trainer profile</p>}
-      <h1>{displayName || "My profile"}</h1>
+  return <>
+    <div className="profile-account">
+      <div>
+        {displayName && <p>Trainer profile</p>}
+        <h1>{displayName || "My profile"}</h1>
+      </div>
+      <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
+      {error && <span role="alert">{error}</span>}
     </div>
-    <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
-    {error && <span role="alert">{error}</span>}
-  </div>;
+    <AccountSettings user={user} recovery={recovery} finishRecovery={finishRecovery} />
+  </>;
 }

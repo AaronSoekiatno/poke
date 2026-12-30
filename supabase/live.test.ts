@@ -158,6 +158,28 @@ test("live ranking across registered and anonymous identities", async () => {
     expect(await totals()).toEqual(before);
     expect((await db.query("select voter_id from votes where matchup_id=$1", [guestMatch.id])).rows)
       .toEqual([{ voter_id: null }]);
+    await db.exec("create function auth.jwt() returns jsonb language sql as $$ select current_setting('request.claims',true)::jsonb $$");
+    await db.exec(readFileSync("supabase/migrations/20261221000800_accounts.sql", "utf8"));
+    const save = JSON.stringify({name:"Private",team:Array(6).fill(null)});
+    await login(alice);
+    const [row] = await call("change_save", alice, null, 0, save);
+    expect(row.revision).toBe(1);
+    await login(bob);
+    expect(await call("saved_library",alice)).toEqual([]);
+    await expect(call("change_save",alice,row.id,1,null)).rejects.toThrow(/Account/);
+    await expect(call("change_save",bob,row.id,1,null)).rejects.toThrow(/changed/);
+    await login(alice);
+    expect(await call("change_save",alice,row.id,1,save)).toMatchObject([{revision:2}]);
+    await expect(call("change_save",alice,row.id,1,null)).rejects.toThrow(/changed/);
+    await expect(call("delete_my_account",alice)).rejects.toThrow(/Reauthentication/);
+    await db.query("select set_config('request.claims',$1,false)",[JSON.stringify({amr:[{method:"password",timestamp:Date.now()/1000}]})]);
+    await expect(call("delete_my_account",bob)).rejects.toThrow(/Reauthentication/);
+    await call("delete_my_account",alice);
+    await db.exec("reset role");
+    expect((await db.query("select * from ranking_private.saved_teams")).rows).toHaveLength(0);
+    expect((await db.query("select snapshot from public.teams where id=$1",[a])).rows)
+      .toEqual([{snapshot:{source:"retired"}}]);
+    expect(await totals()).toEqual(before);
   } finally {
     await db.close();
   }

@@ -5,7 +5,8 @@ import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
 import { ProfileAccount } from "./components/Account";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AccountScope, PublishIntent } from "./services/workspace";
+import { lazy, useCallback, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
 import { PokemonPickerModal } from "./components/PokemonPickerModal";
@@ -41,39 +42,26 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
   const [user, setUser] = useState<User | null>(null);
   const signedIn = !!user && !user.is_anonymous;
 
-  const [activeSlot, setActiveSlot] = useState(0);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [menuState, setMenuState] = useState<MenuState>(null);
-  const lineup = useTeam(initial);
-  const dex = usePokemon(configured || pickerOpen || lineup.teamIds.size > 0, catalog);
-  useEffect(() => {
-    if (!lineup.shared && location.hash.startsWith("#team=")) history.replaceState(null, "", location.pathname + location.search);
-  }, [lineup.shared]);
-  useEffect(() => {
-    // Pasting a second team link in this tab only changes the URL fragment.
-    function openLink(event: HashChangeEvent) {
-      if (!location.hash.startsWith("#team=")) return;
-      if (lineup.menu.dirty && !window.confirm("Discard unsaved changes to this team?")) {
-        history.replaceState(null, "", event.oldURL);
-        return;
-      }
-      lineup.discardDraft();
-      location.reload();
+  const intent = useRef<SharedTeam | null>(null);
+  const [incoming, setIncoming] = useState<{ owner: string; team: SharedTeam } | null>(null);
+  const [recoveryOwner, setRecoveryOwner] = useState("");
+  const onSession = useCallback((next: User | null, reset = false) => {
+    if (next && !next.is_anonymous && intent.current) {
+      setIncoming({ owner: next.id, team: intent.current });
+      intent.current = null;
     }
-    window.addEventListener("hashchange", openLink);
-    return () => window.removeEventListener("hashchange", openLink);
-  }, [lineup.menu.dirty, lineup.discardDraft]);
-
-  function openPicker(index: number) {
-    setActiveSlot(index);
-    dex.clearError();
-    setPickerOpen(true);
-  }
-
-  function pick(pokemon: Pokemon) {
-    if (lineup.place(pokemon, activeSlot)) setPickerOpen(false);
-  }
-
+    if (!next || next.is_anonymous) {
+      setIncoming(null);
+      setRecoveryOwner("");
+    }
+    if (reset && next) {
+      setRecoveryOwner(next.id);
+      setPage("profile");
+    }
+    setUser(next);
+  }, []);
+  const owner = signedIn ? user.id : "";
   const returningFromProfile = useRef(false);
   function scrollToSection(value: Page, animate = false) {
     const target = value === "customize" ? builder.current : home.current;
@@ -107,12 +95,66 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
       observer?.disconnect();
       window.removeEventListener("scroll", trackSection);
     };
-  }, [profile]);
+  }, [profile, owner]);
 
   function navigate(value: Page) {
     setMenuState(null);
     if (profile || value === "profile") setPage(value);
     else scrollToSection(value, true);
+  }
+
+  return (
+    <>
+      <SiteHeader page={page} user={user} onNavigate={navigate} onSession={onSession} />
+      <AccountScope.Provider value={owner}>
+        <PublishIntent.Provider value={intent}>
+          <Workspace key={owner} user={user} owner={owner} profile={profile} initial={location.hash.startsWith("#team=") ? initial : undefined}
+            catalog={catalog} invalid={invalid} menuState={menuState} setMenuState={setMenuState}
+            home={home} builder={builder} navigate={navigate} incoming={incoming?.owner === owner ? incoming.team : null}
+            recovery={!!owner && recoveryOwner === owner} finishRecovery={() => setRecoveryOwner("")} />
+        </PublishIntent.Provider>
+      </AccountScope.Provider>
+    </>
+  );
+}
+
+function Workspace({ user, owner, profile, initial, catalog, invalid, menuState, setMenuState, home, builder, navigate, incoming, recovery, finishRecovery }: {
+  user: User | null; owner: string; profile: boolean; initial?: SharedTeam; catalog?: DexEntry[]; invalid?: boolean;
+  menuState: MenuState; setMenuState: (value: MenuState) => void; navigate: (page: Page) => void;
+  home: React.RefObject<HTMLElement | null>; builder: React.RefObject<HTMLElement | null>;
+  incoming: SharedTeam | null; recovery: boolean; finishRecovery: () => void;
+}) {
+  const signedIn = !!user && !user.is_anonymous;
+  const [activeSlot, setActiveSlot] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const lineup = useTeam(initial, owner, incoming);
+  const dex = usePokemon(configured || pickerOpen || lineup.teamIds.size > 0, catalog);
+  useEffect(() => {
+    if (!lineup.shared && location.hash.startsWith("#team=")) history.replaceState(null, "", location.pathname + location.search);
+  }, [lineup.shared]);
+  useEffect(() => {
+    // Pasting a second team link in this tab only changes the URL fragment.
+    function openLink(event: HashChangeEvent) {
+      if (!location.hash.startsWith("#team=")) return;
+      if (lineup.menu.dirty && !window.confirm("Discard unsaved changes to this team?")) {
+        history.replaceState(null, "", event.oldURL);
+        return;
+      }
+      lineup.discardDraft();
+      location.reload();
+    }
+    window.addEventListener("hashchange", openLink);
+    return () => window.removeEventListener("hashchange", openLink);
+  }, [lineup.menu.dirty, lineup.discardDraft]);
+
+  function openPicker(index: number) {
+    setActiveSlot(index);
+    dex.clearError();
+    setPickerOpen(true);
+  }
+
+  function pick(pokemon: Pokemon) {
+    if (lineup.place(pokemon, activeSlot)) setPickerOpen(false);
   }
 
   const profilePreview = <div className="placeholder profile-preview" aria-hidden="true"><i /><i /><i /></div>;
@@ -124,9 +166,8 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
 
   return (
     <>
-      <SiteHeader page={page} user={user} onNavigate={navigate} onSession={setUser} />
       {profile && <main className="landing">
-        {configured && signedIn && <ProfileAccount key={user.id} user={user} />}
+        {configured && signedIn && <ProfileAccount key={user.id} user={user} recovery={recovery} finishRecovery={finishRecovery} />}
         <Suspense fallback={profilePreview}>
           {!configured ? customize :
             !signedIn ? <EmailForm /> :
@@ -149,7 +190,8 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
               <button className="landing-button" onClick={lineup.menu.newTeam}>Build your own team</button>
             </> : <p>Choose your six. Create your graphic.</p>}
           </div>
-          <div className="dex" inert={lineup.saving}>
+          {lineup.cloudFailed && <p role="alert">Could not load cloud saves. <button className="rank-skip" onClick={lineup.refreshCloud}>Retry</button></p>}
+          <div className="dex" inert={lineup.saving || lineup.loading}>
             <section className="panel">
               <TeamPanel signedIn={signedIn} onPublished={() => navigate("profile")} team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
                 locked={lineup.locked}

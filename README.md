@@ -57,3 +57,9 @@ join public.teams t on t.id=r.team where reviewed_at is null group by t.id;
 -- After review, substitute the chosen team ID.
 -- select ranking_private.review('team UUID', true, false);
 ```
+
+## Accounts and saves
+
+Guest teams stay in this browser. Signed-in teams use private cloud saves (up to 200 per account). In the team menu, choose **Import from this browser** to open a guest team, then save it to make an account copy. Import leaves the guest original intact. Drafts and trainer presets are device-local and separated by account ID. Browser storage is accessible to other people using the same browser profile, so use separate browser profiles on shared devices.
+
+Apply the accounts migration before enabling cloud saves. Enable confirmed email authentication and allowlist the app root as a Supabase redirect URL. Open PKCE recovery links in the requesting browser. Verify password recovery, cross-device saves and deletion using disposable staging accounts. Deletion requires a recent password sign-in. It removes private saves, retires public teams, anonymizes previous votes and clears that account's drafts and presets on the current browser. Copies shared by link, guest saves and browser data on other devices remain.

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { readLibrary } from "../services/teamStorage";
 import type { useTeam } from "../hooks/useTeam";
 
 export type TeamMenuProps = ReturnType<typeof useTeam>["menu"];
@@ -27,7 +28,7 @@ export interface MenuControls {
   setMenuState: (state: MenuState) => void;
 }
 
-export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, dirty, isSaved, nameError,
+export function TeamMenu({ owner, importGuest, menuState, setMenuState, selectedName, savedTeams, dirty, isSaved, nameError,
   newTeam, renameTeam, saveTeam, loadTeam, deleteTeam }: TeamMenuProps & MenuControls) {
   const open = menuState === "open";
   const editing = open ? null : menuState;
@@ -124,7 +125,7 @@ export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, di
             else closeOnSuccess(saveTeam());
           }}><Icon name="save" />Save Team</button>
           <button onClick={() => { newTeam(); close(); }}><Icon name="add" />New Team</button>
-          <h2>Saved teams</h2>
+          <h2>{owner ? "Cloud saves" : "Saved teams"}</h2>
           <div className="saved-list">
             {savedTeams.map(({ name }) => (
               <button key={name} aria-current={name === selectedName}
@@ -134,6 +135,14 @@ export function TeamMenu({ menuState, setMenuState, selectedName, savedTeams, di
               </button>
             ))}
           </div>
+          {owner && <details>
+            <summary>Import from this browser</summary>
+            <p>Open a guest team, then save it to your account.</p>
+            {readLibrary().teams.map(team => <button key={team.name} onClick={() => {
+              importGuest(team);
+              close();
+            }}>{team.name}</button>)}
+          </details>}
           <button className="delete-team" disabled={!isSaved} onClick={() => { deleteTeam(); close(); }}>
             <Icon name="delete" />Delete Team
           </button>

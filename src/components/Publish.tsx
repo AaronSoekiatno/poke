@@ -1,5 +1,6 @@
 import EmailForm from "./EmailForm";
-import { useLayoutEffect, useRef, useState } from "react";
+import { PublishIntent } from "../services/workspace";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import type { SharedTeam } from "../services/teamLink";
 import { configured, publish } from "../services/ranking";
 
@@ -18,16 +19,23 @@ function PublishSignIn({ dismiss }: { dismiss: () => void }) {
   </dialog>;
 }
 
-export function Publish({ signedIn, snapshot, onPublished }: {
+export function Publish({ signedIn, snapshot, onPublished, resume = false }: {
+  resume?: boolean;
   signedIn: boolean; snapshot: SharedTeam; onPublished: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(resume);
+  const intent = useContext(PublishIntent);
   const login = configured && !signedIn;
   useLayoutEffect(() => {
     // Signing out from Profile must not open a dialog in the hidden builder.
     if (login) setOpen(false);
   }, [login]);
-  const [name, setName] = useState("");
+  useLayoutEffect(() => {
+    if (!open || !login) return;
+    intent.current = snapshot;
+    return () => { intent.current = null; };
+  }, [open, login, intent, snapshot]);
+  const [name, setName] = useState(resume ? snapshot.name : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const complete = new Set(snapshot.team.flatMap(p => p ? [p.id] : [])).size === 6;

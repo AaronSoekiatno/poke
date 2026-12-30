@@ -34,7 +34,7 @@ function validPortrait(value: SavedTeam | SharedTeam, legacy = false) {
 
 export function validSave(value: SavedTeam) {
   return !!value && typeof value.name === "string" && !!value.name.trim() &&
-    (value.version === undefined || (value.version === 1 && typeof value.id === "string" && !!value.id &&
+    ((value.version === undefined && value.id === undefined && value.revision === undefined) || (value.version === 1 && typeof value.id === "string" && !!value.id &&
       Number.isSafeInteger(value.revision) && value.revision! > 0)) &&
     validPortrait(value, value.version === undefined);
 }

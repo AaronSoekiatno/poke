@@ -76,7 +76,7 @@ export function TeamPanel({ locked, signedIn, onPublished, scene, onChangeBackgr
           </button>
           <SharePortrait snapshot={snapshot} renderFile={renderFile} />
           <Suspense fallback={null}>
-            <Publish key={menu.selectedName} signedIn={signedIn} snapshot={snapshot} onPublished={onPublished} />
+            <Publish resume={menu.resumePublish} key={menu.selectedName} signedIn={signedIn} snapshot={snapshot} onPublished={onPublished} />
           </Suspense>
         </div>
       )}

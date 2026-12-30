@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
+import { ForgotPassword } from "./AccountSettings";
 import { emailAuth } from "../services/auth";
 
 type Issues = { email?: string; password?: string; form?: string; credentials?: boolean };
@@ -15,6 +16,7 @@ function fieldError(input: HTMLInputElement, register: boolean) {
 
 export default function EmailForm({ publishing = false }: { publishing?: boolean }) {
   const id = useId();
+  const [forgot, setForgot] = useState(false);
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState(false);
   const [issues, setIssues] = useState<Issues>({});
@@ -73,6 +75,7 @@ export default function EmailForm({ publishing = false }: { publishing?: boolean
     }
   }
 
+  if (forgot) return <ForgotPassword publishing={publishing} close={() => setForgot(false)} />;
   return <form className="email-form" onSubmit={submit} noValidate>
     <h2 id={publishing ? "publish-login-title" : undefined}>{register ? "Create account" : publishing ? "Sign in to publish" : "Sign in to your profile"}</h2>
     {confirmEmail ? <p className="email-confirm" aria-live="polite">Check your inbox at <strong>{confirmEmail}</strong>.
@@ -94,6 +97,7 @@ export default function EmailForm({ publishing = false }: { publishing?: boolean
         aria-describedby={issues.password ? id + "-password-error" : issues.credentials ? id + "-error" : undefined} />
       {issues.password && <p role="alert" id={id + "-password-error"}>{issues.password}</p>}
     </div>
+    {!register && <button type="button" className="rank-skip" disabled={busy} onClick={() => setForgot(true)}>Forgot password?</button>}
     {issues.form && <p role="alert" id={id + "-error"}>{issues.form}</p>}
     <button className="landing-button" disabled={busy}>{register ? "Create account" : "Sign in"}</button>
     <button type="button" className="rank-skip" disabled={busy} onClick={() => {

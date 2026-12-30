@@ -11,6 +11,8 @@ const auth = vi.hoisted(() => ({
   }),
   getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
   signInAnonymously: vi.fn().mockResolvedValue({ error: null }),
+  resetPasswordForEmail: vi.fn(),
+  updateUser: vi.fn(),
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -19,8 +21,9 @@ vi.hoisted(() => {
   vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_example");
 });
+const rpc = vi.hoisted(() => vi.fn(async (method: string, _args?: unknown) => ({ data: method === "daily_vote_count" ? 0 : [] })));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({
-  auth, rpc: async (method: string) => ({ data: method === "daily_vote_count" ? 0 : null }),
+  auth, rpc,
 }) }));
 
 test("guests see Profile and can retry a failed voting session", async () => {
@@ -159,4 +162,52 @@ test("an existing registered session can sign out from Profile and see the email
   expect(screen.queryByText("Sign out")).toBeNull();
   expect(screen.getByText("Profile")).toHaveAttribute("aria-current", "page");
   expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+});
+
+test("password recovery sends an email and handles a recovery session on Profile", async () => {
+  auth.resetPasswordForEmail.mockResolvedValueOnce({ error: null });
+  const form = render(<EmailForm />);
+  fireEvent.click(screen.getByText("Forgot password?"));
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "trainer@example.com" } });
+  fireEvent.click(screen.getByText("Send reset link"));
+  expect(await screen.findByRole("status")).toHaveTextContent("open the link in this browser");
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledWith("trainer@example.com", expect.objectContaining({
+    redirectTo: location.origin + location.pathname,
+  }));
+  form.unmount();
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  auth.onAuthStateChange.mockImplementationOnce(notify => {
+    notify("PASSWORD_RECOVERY", { user: { id: "trainer" } });
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.updateUser.mockResolvedValueOnce({ error: null });
+  render(<App />);
+  fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "test-new-password" } });
+  fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "test-new-password" } });
+  fireEvent.click(screen.getByText("Update password"));
+  expect(await screen.findByText("Password updated.")).toBeVisible();
+  expect(auth.updateUser).toHaveBeenCalledWith({ password: "test-new-password" });
+});
+
+test("account deletion requires confirmation and successful password verification", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  const user = { id: "owner", email: "owner@example.com" };
+  auth.onAuthStateChange.mockImplementationOnce(notify => {
+    notify("INITIAL_SESSION", { user });
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithPassword.mockResolvedValueOnce({ error: {} }).mockResolvedValueOnce({ data: { user } });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  render(<App />);
+  fireEvent.click(screen.getByText("Profile"));
+  fireEvent.click(screen.getByText("Delete account"));
+  fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "password" } });
+  const submit = screen.getByText("Delete permanently");
+  fireEvent.click(submit);
+  expect(confirm).toHaveBeenCalledOnce();
+  fireEvent.click(submit);
+  expect(await screen.findByText(/Could not verify/)).toBeVisible();
+  expect(rpc).not.toHaveBeenCalledWith("delete_my_account", expect.anything());
+  fireEvent.click(submit);
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith("delete_my_account", { p_owner: user.id }));
 });

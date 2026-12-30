@@ -9,7 +9,7 @@ interface HeaderProps {
   page: Page;
   user: User | null;
   onNavigate: (page: Page) => void;
-  onSession: (user: User | null) => void;
+  onSession: (user: User | null, recovery?: boolean) => void;
 }
 
 export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {

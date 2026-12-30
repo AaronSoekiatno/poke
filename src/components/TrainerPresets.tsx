@@ -1,4 +1,5 @@
-import { useRef, useState, type FormEvent } from "react";
+import { AccountScope } from "../services/workspace";
+import { useContext, useRef, useState, type FormEvent } from "react";
 import { isTrainer, type Trainer } from "../services/trainer";
 import { TrainerSprite } from "./TrainerSprite";
 
@@ -15,9 +16,7 @@ interface Props {
   onCustomize: () => void;
 }
 
-const storageKey = "trainerPresets";
-
-function loadPresets(): Preset[] {
+function loadPresets(storageKey: string): Preset[] {
   const raw = localStorage.getItem(storageKey);
   if (!raw) return [];
   const items = JSON.parse(raw);
@@ -26,9 +25,9 @@ function loadPresets(): Preset[] {
     isTrainer(item.trainer) && Number.isInteger(item.size) && item.size >= 50 && item.size <= 100);
 }
 
-function initialPresets() {
+function initialPresets(storageKey: string) {
   try {
-    return loadPresets();
+    return loadPresets(storageKey);
   } catch {
     return null;
   }
@@ -36,7 +35,9 @@ function initialPresets() {
 
 export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) {
   const grid = useRef<HTMLDivElement>(null);
-  const [presets, setPresets] = useState(initialPresets);
+  const owner = useContext(AccountScope);
+  const storageKey = "trainerPresets" + (owner ? "." + owner : "");
+  const [presets, setPresets] = useState(() => initialPresets(storageKey));
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const selected = trainer && presets?.find(preset => preset.size === size &&
@@ -45,7 +46,7 @@ export function TrainerPresets({ trainer, size, onSelect, onCustomize }: Props) 
   function update(change: (current: Preset[]) => Preset[] | undefined) {
     setError("");
     try {
-      const next = change(loadPresets());
+      const next = change(loadPresets(storageKey));
       if (!next) return;
       localStorage.setItem(storageKey, JSON.stringify(next));
       setPresets(next);
