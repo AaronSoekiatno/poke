@@ -154,7 +154,7 @@ try {
   await a.getByRole("progressbar", {name:"Daily voting goal"}).waitFor();
   await a.locator('[aria-valuetext="11 votes today, goal 10"]').waitFor();
   assert.equal(await a.locator(".goal-dialog").count(),0);
-  await button(a,"Next matchup").click();
+  assert.equal(await button(a,"Next matchup").count(),0);
   await button(a,"Vote for Echo").waitFor();
   assert.deepEqual(await pairNames(),["Echo","Delta"]);
   console.log("The winner stays on its side across a skip and a challenger win");

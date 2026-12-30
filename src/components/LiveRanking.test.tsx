@@ -86,8 +86,8 @@ test("uses server totals in display order and only reveals them after a successf
   expect(rpc).toHaveBeenCalledWith("cast_vote", { p_matchup: "match", p_winner: "b" });
   expect(screen.getByText("25%").closest(".rank-card")).toHaveAttribute("data-picked","true");
   expect(screen.getByText("4 votes in this matchup")).toBeVisible();
-  fireEvent.click(screen.getByText("Next matchup"));
-  expect(await screen.findByText("Try again")).toBeVisible();
+  expect(screen.queryByText("Next matchup")).toBeNull();
+  expect(await screen.findByText("Try again", {}, { timeout: 3500 })).toBeVisible();
   expect(screen.getByText("10 / 10")).toBeVisible();
 });
 

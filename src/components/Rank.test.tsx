@@ -77,9 +77,39 @@ test("skip without progress, keep voting past the goal and preserve both homepag
   fireEvent.click(screen.getByText("Rank"));
   expect(home.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "instant" });
   expect(screen.getByText("Your choice")).toBeVisible();
-  fireEvent.click(screen.getByText("Next matchup"));
-  expect(await screen.findByLabelText("Vote for c0")).toBeEnabled();
+  expect(screen.queryByText("Next matchup")).toBeNull();
+  expect(await screen.findByLabelText("Vote for c0", {}, { timeout: 3500 })).toBeEnabled();
   expect(screen.queryByText(/%$/)).toBeNull();
+});
+
+test("the next pair appears two seconds from selection, including confirmation time", async () => {
+  service.nextMatch.mockReset().mockResolvedValueOnce(match("a")).mockResolvedValueOnce(match("b"));
+  service.dailyVoteCount.mockReset().mockResolvedValue(1);
+  let confirm!: () => void;
+  service.vote.mockReset().mockReturnValueOnce(new Promise(resolve => {
+    confirm = () => resolve({ left: 60, total: 5 });
+  }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  render(<App />);
+  const first = await screen.findByLabelText("Vote for a0");
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(first);
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    await act(async () => confirm());
+    expect(screen.getByText("60%")).toBeVisible();
+    expect(screen.queryByText("Next matchup")).toBeNull();
+    expect(screen.queryByText("Skip")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1599));
+    expect(first).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(screen.getByLabelText("Vote for b0")).toBeEnabled();
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(service.nextMatch).toHaveBeenCalledTimes(2);
+    expect(service.vote).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("the tenth confirmed vote offers a return to the draft and lets the voter continue", async () => {
@@ -109,7 +139,7 @@ test("the tenth confirmed vote offers a return to the draft and lets the voter c
   expect(dialog.querySelectorAll("[data-thumbnail]")).toHaveLength(6);
   expect(dialog).not.toHaveTextContent(/account|publish/i);
   fireEvent.click(screen.getByText("Keep voting"));
-  expect(await screen.findByLabelText("Vote for b0")).toBeEnabled();
+  expect(await screen.findByLabelText("Vote for b0", {}, { timeout: 3000 })).toBeEnabled();
   fireEvent.click(screen.getByLabelText("Vote for b0"));
   await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "11 votes today, goal 10"));
   expect(document.querySelector(".goal-dialog")).toBeNull();
@@ -117,7 +147,7 @@ test("the tenth confirmed vote offers a return to the draft and lets the voter c
   localStorage.removeItem("pokemonDraft.v1");
 });
 
-test("a delayed daily count still prompts after Next without skipping the new matchup", async () => {
+test("a delayed daily count still prompts after advancing without skipping the new matchup", async () => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   let confirm!: (value: number) => void;
@@ -128,8 +158,7 @@ test("a delayed daily count still prompts after Next without skipping the new ma
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   render(<App />);
   fireEvent.click(await screen.findByLabelText("Vote for first6"));
-  fireEvent.click(await screen.findByText("Next matchup"));
-  await screen.findByLabelText("Vote for next0");
+  await screen.findByLabelText("Vote for next0", {}, { timeout: 3500 });
   await act(async () => confirm(10));
   const dialog = await screen.findByRole("dialog", { name: "Your champion!" }, { timeout: 2500 });
   // The voter chose the right team even though it lost the aggregate vote.
@@ -163,15 +192,13 @@ test("retains results through a slow prefetch, failure and retry", async () => {
   render(<App />);
   expect(document.querySelector(".rank .placeholder")).toBeInTheDocument();
   fireEvent.click(await screen.findByLabelText("Vote for a0"));
-  const next = await screen.findByText("Next matchup");
-  fireEvent.click(next);
-  expect(next).toBeDisabled();
+  await waitFor(() => expect(document.querySelector(".rank-pair")).toHaveAttribute("aria-busy", "true"), { timeout: 3500 });
   expect(screen.getByText("60%")).toBeVisible();
   expect(service.nextMatch).toHaveBeenCalledTimes(2);
   fail();
   expect(await screen.findByRole("alert")).toHaveTextContent("next matchup");
   expect(screen.getByText("60%")).toBeVisible();
-  fireEvent.click(next);
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByLabelText("Vote for b0")).toBeEnabled();
   expect(screen.queryByRole("alert")).toBeNull();
   expect(service.vote).toHaveBeenCalledOnce();
@@ -211,5 +238,5 @@ test("distinguishes a short pool, exhausted votes, rate limits and expired pairs
   fireEvent.click(card);
   expect(await screen.findByText(/matchup expired/)).toBeVisible();
   expect(card).toBeDisabled();
-  expect(screen.getByText("Next matchup")).toBeEnabled();
+  expect(screen.getByText("Skip")).toBeEnabled();
 });

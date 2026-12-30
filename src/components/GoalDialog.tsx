@@ -4,9 +4,9 @@ import { PublishedPortrait } from "./PublishedPortrait";
 import type { SharedTeam } from "../services/teamLink";
 import type { DexEntry } from "../types";
 
-export default function GoalDialog({ champion, catalog, onBuild, dismiss, keepVoting }: {
+export default function GoalDialog({ champion, catalog, onBuild, dismiss }: {
   champion: SharedTeam; catalog: DexEntry[];
-  onBuild: () => void; dismiss: () => void; keepVoting: () => void;
+  onBuild: () => void; dismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -44,7 +44,7 @@ export default function GoalDialog({ champion, catalog, onBuild, dismiss, keepVo
         dismiss();
         onBuild();
       }}>Build my team</button>
-      <button className="rank-skip" onClick={keepVoting}>Keep voting</button>
+      <button className="rank-skip" onClick={dismiss}>Keep voting</button>
       <button className="login-close" aria-label="Close" onClick={dismiss}>×</button>
     </div>
   </dialog>;

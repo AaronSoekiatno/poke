@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { DailyGoal, goal, useDailyVotes } from "./DailyGoal";
 import { playHandheld } from "../services/handheldAudio";
 import { thumbnailUrl } from "../services/thumbnail";
@@ -58,7 +58,7 @@ function failure(reason: { code?: string } | null): Failure {
 }
 const limitMessage = "Please wait a minute before trying again.";
 export function Rank({ catalog, onBuild }: { catalog: DexEntry[]; onBuild?: () => void }) {
-  const [lastVote, setLastVote] = useState<{ id: string; champion: SharedTeam }>();
+  const [lastVote, setLastVote] = useState<{ id: string; champion: SharedTeam; advanceAt: number }>();
   const [goalVote, setGoalVote] = useState<string>();
   const count = useDailyVotes(lastVote?.id, setGoalVote);
   const [match, setMatch] = useState<Match>();
@@ -83,25 +83,28 @@ export function Rank({ catalog, onBuild }: { catalog: DexEntry[]; onBuild?: () =
     return () => { active = false; };
   }, [catalog, request]);
 
-  function load(previous?: string) {
+  const load = useCallback((previous?: string) => {
     setFailed(undefined);
     setAdvancing(true);
     setRequest({ previous });
-  }
-  function keepVoting() {
-    setGoalVote(undefined);
-    // The voter may already have advanced while the daily count was loading.
-    if (match && match !== "short" && match.id === goalVote && !advancing) load(match.id);
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!lastVote) return;
+    // Count from the click, but never advance an unconfirmed vote.
+    const timer = window.setTimeout(() => load(lastVote.id), Math.max(0, lastVote.advanceAt - performance.now()));
+    return () => window.clearTimeout(timer);
+  }, [lastVote, load]);
 
   let content;
   if (match && match !== "short") {
     content = <MatchView key={match.id} matchup={match.id} pair={match.pair} catalog={catalog} count={count} advancing={advancing} failed={failed}
       focusFirst={!!request.previous && request.previous !== match.id} advance={() => load(match.id)}
       submit={async side => {
+        const advanceAt = performance.now() + 2000;
+        setFailed(undefined);
         const result = await vote(match, side);
-        // Capture the chosen portrait before prefetch or Next can replace the pair.
-        setLastVote({ id: match.id, champion: match.pair[side] });
+        setLastVote({ id: match.id, champion: match.pair[side], advanceAt });
         upcoming.current = fetchMatch(catalog, match.id).catch(failure);
         return result;
       }} />;
@@ -118,7 +121,7 @@ export function Rank({ catalog, onBuild }: { catalog: DexEntry[]; onBuild?: () =
     {content}
     {showGoal && lastVote && goalVote === lastVote.id && <Suspense fallback={null}>
       <GoalDialog champion={lastVote.champion} catalog={catalog}
-        onBuild={onBuild} dismiss={() => setGoalVote(undefined)} keepVoting={keepVoting} />
+        onBuild={onBuild} dismiss={() => setGoalVote(undefined)} />
     </Suspense>}
   </>;
 }
@@ -144,14 +147,12 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
   }
   const [voteFailed, setVoteFailed] = useState<Failure | "expired">();
   const [busy, setBusy] = useState(false);
-  const action = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const choice = result?.side ?? null;
   const left = result?.left ?? 0;
   useEffect(() => {
-    if (result) action.current?.focus({ preventScroll: true });
-    else if (focusFirst) first.current?.focus({ preventScroll: true });
-  }, [result, focusFirst]);
+    if (focusFirst && document.activeElement === document.body) first.current?.focus({ preventScroll: true });
+  }, [focusFirst]);
 
   async function choose(side: number) {
     if (advancing || busy || result) return;
@@ -204,10 +205,10 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
         {voteFailed === "expired" ? "This matchup expired or is no longer available." :
           voteFailed === "limited" ? limitMessage : "Vote could not be confirmed. Retry or skip this matchup."}
       </p>}
-      <button type="button" className={choice === null ? "rank-skip" : "landing-button"} ref={action}
+      {(choice === null || failed) && <button type="button" className="rank-skip"
         disabled={busy || advancing} onClick={advance}>
-        {choice === null && voteFailed !== "expired" ? "Skip" : "Next matchup"}
-      </button>
+        {failed ? "Retry" : "Skip"}
+      </button>}
     </div>
   </>;
 }
