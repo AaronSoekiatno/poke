@@ -1,18 +1,21 @@
 import type { User } from "@supabase/supabase-js";
 import { useState, type MouseEvent } from "react";
 import { playHandheld } from "../services/handheldAudio";
+import { SettingsMenu } from "./SettingsMenu";
 import { SessionStatus } from "./Account";
 
 export type Page = "customize" | "rank" | "profile";
 
 interface HeaderProps {
+  recovery: boolean;
+  finishRecovery: () => void;
   page: Page;
   user: User | null;
   onNavigate: (page: Page) => void;
   onSession: (user: User | null, recovery?: boolean) => void;
 }
 
-export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
+export function SiteHeader({ recovery, finishRecovery, page, user, onNavigate, onSession }: HeaderProps) {
   const [refreshing, setRefreshing] = useState(false);
   const tabs: Page[] = ["rank", "customize", "profile"];
 
@@ -45,6 +48,8 @@ export function SiteHeader({ page, user, onNavigate, onSession }: HeaderProps) {
           {tabs.map(tab =>
             <button type="button" key={tab} aria-current={page === tab ? "page" : undefined}
               onClick={() => onNavigate(tab)}>{tab[0].toUpperCase() + tab.slice(1)}</button>)}
+          {user && !user.is_anonymous && <SettingsMenu key={user.id} user={user}
+            recovery={recovery} finishRecovery={finishRecovery} onSignedOut={() => onNavigate("profile")} />}
           <SessionStatus ranking={page !== "profile"} user={user} onSession={onSession} />
         </nav>
       </div>

@@ -108,24 +108,24 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
 
   return (
     <>
-      <SiteHeader page={page} user={user} onNavigate={navigate} onSession={onSession} />
+      <SiteHeader recovery={!!owner && recoveryOwner === owner} finishRecovery={() => setRecoveryOwner("")}
+        page={page} user={user} onNavigate={navigate} onSession={onSession} />
       {!ready ? <main className="landing"><RankPlaceholder /></main> : <AccountScope.Provider value={owner}>
         <PublishIntent.Provider value={intent}>
           <Workspace key={owner} user={user} owner={owner} profile={profile} initial={location.hash.startsWith("#team=") ? initial : undefined}
             catalog={catalog} invalid={invalid} menuState={menuState} setMenuState={setMenuState}
-            home={home} builder={builder} navigate={navigate} incoming={incoming?.owner === owner ? incoming.team : null}
-            recovery={!!owner && recoveryOwner === owner} finishRecovery={() => setRecoveryOwner("")} />
+            home={home} builder={builder} navigate={navigate} incoming={incoming?.owner === owner ? incoming.team : null} />
         </PublishIntent.Provider>
       </AccountScope.Provider>}
     </>
   );
 }
 
-function Workspace({ user, owner, profile, initial, catalog, invalid, menuState, setMenuState, home, builder, navigate, incoming, recovery, finishRecovery }: {
+function Workspace({ user, owner, profile, initial, catalog, invalid, menuState, setMenuState, home, builder, navigate, incoming }: {
   user: User | null; owner: string; profile: boolean; initial?: SharedTeam; catalog?: DexEntry[]; invalid?: boolean;
   menuState: MenuState; setMenuState: (value: MenuState) => void; navigate: (page: Page) => void;
   home: React.RefObject<HTMLElement | null>; builder: React.RefObject<HTMLElement | null>;
-  incoming: SharedTeam | null; recovery: boolean; finishRecovery: () => void;
+  incoming: SharedTeam | null;
 }) {
   const signedIn = !!user && !user.is_anonymous;
   const [activeSlot, setActiveSlot] = useState(0);
@@ -171,7 +171,7 @@ function Workspace({ user, owner, profile, initial, catalog, invalid, menuState,
     <>
       {profile && <main className="landing">
         {configured && signedIn && <Suspense fallback={profilePreview}>
-          <ProfileAccount key={user.id} user={user} recovery={recovery} finishRecovery={finishRecovery} />
+          <ProfileAccount key={user.id} user={user} />
         </Suspense>}
         <Suspense fallback={profilePreview}>
           {!configured ? customize :

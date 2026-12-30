@@ -4,6 +4,10 @@ import App from "../App";
 import EmailForm from "./EmailForm";
 import catalog from "../../public/pokemon.json";
 
+// jsdom does not implement native dialog methods. Chromium covers focus and Escape.
+HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+HTMLDialogElement.prototype.close = function () { this.open = false; };
+
 const auth = vi.hoisted(() => ({
   onAuthStateChange: vi.fn((cb) => {
     cb("INITIAL_SESSION", null);
@@ -79,7 +83,7 @@ test("email registration waits for confirmation and password sign-in opens Profi
   fireEvent.click(screen.getByText("Sign in"));
   expect(await screen.findByText("My published teams")).toBeVisible();
   const nav = within(screen.getByRole("navigation"));
-  expect(nav.getAllByRole("button").map(button => button.textContent)).toEqual(["Rank", "Customize", "Profile"]);
+  expect(nav.getAllByRole("button").map(button => button.textContent)).toEqual(["Rank", "Customize", "Profile", "Settings"]);
   expect(nav.getByText("Profile")).toHaveAttribute("aria-current", "page");
   expect(await screen.findByRole("heading", { name: "My profile" })).toBeVisible();
   expect(screen.queryByText(/trainer@example.com/)).toBeNull();
@@ -151,7 +155,8 @@ test("an existing registered session can sign out from Profile and see the email
   expect(screen.queryByText("Sign out")).toBeNull();
   fireEvent.click(screen.getByText("Profile"));
   expect(await screen.findByText("My published teams")).toBeVisible();
-  const signOut = await within(screen.getByRole("main")).findByRole("button", { name: "Sign out" });
+  fireEvent.click(screen.getByText("Settings"));
+  const signOut = await within(screen.getByRole("navigation")).findByRole("button", { name: "Sign out" });
   expect(screen.getByRole("heading", { name: "Avery" })).toBeVisible();
   expect(screen.queryByText(/trainer@example.com/)).toBeNull();
   fireEvent.click(signOut);
@@ -189,6 +194,29 @@ test("password recovery sends an email and handles a recovery session on Profile
   expect(auth.updateUser).toHaveBeenCalledWith({ password: "test-new-password" });
 });
 
+test("Settings verifies the current password before applying a password change", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  const user = { id: "member", email: "member@example.com" };
+  auth.onAuthStateChange.mockImplementationOnce(notify => {
+    notify("INITIAL_SESSION", { user });
+    return { data: { subscription: { unsubscribe: vi.fn() } } };
+  });
+  auth.signInWithPassword.mockResolvedValueOnce({ data: { user } });
+  auth.updateUser.mockClear().mockResolvedValueOnce({ error: null });
+  render(<App />);
+  fireEvent.click(screen.getByText("Settings"));
+  fireEvent.click(screen.getByText("Change password"));
+  fireEvent.change(await screen.findByLabelText("Current password"), { target: { value: "current-pass" } });
+  fireEvent.change(screen.getByLabelText("New password"), { target: { value: "updated-pass" } });
+  fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "updated-pass" } });
+  fireEvent.click(screen.getByText("Update password"));
+  expect(await screen.findByText("Password updated.")).toBeVisible();
+  expect(auth.signInWithPassword).toHaveBeenLastCalledWith({ email: user.email, password: "current-pass" });
+  expect(auth.updateUser).toHaveBeenCalledWith({ password: "updated-pass" });
+  fireEvent.click(screen.getByText("Done"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("account deletion requires confirmation and successful password verification", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
   const user = { id: "owner", email: "owner@example.com" };
@@ -200,7 +228,9 @@ test("account deletion requires confirmation and successful password verificatio
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
   render(<App />);
   fireEvent.click(screen.getByText("Profile"));
-  fireEvent.click(await screen.findByText("Delete account"));
+  fireEvent.click(screen.getByText("Settings"));
+  fireEvent.click(screen.getByText("Delete account"));
+  await screen.findByLabelText("Current password");
   fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "password" } });
   const submit = screen.getByText("Delete permanently");
   fireEvent.click(submit);

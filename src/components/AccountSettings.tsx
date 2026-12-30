@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { client, emailAuth } from "../services/auth";
 
@@ -45,20 +45,19 @@ function clearDeviceData(owner: string) {
   }
 }
 
-export function AccountSettings({ user, recovery, finishRecovery }: {
-  user: User; recovery: boolean; finishRecovery: () => void;
+export function AccountSettings({ user, action, close, onDeleted }: {
+  user: User; action: "password" | "delete" | "recovery"; close: () => void; onDeleted: () => void;
 }) {
-  const [mode, setMode] = useState<"password" | "delete" | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const recovery = action === "recovery";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const action = recovery ? "password" : mode;
-  function change(next: typeof mode) {
-    setMode(next);
-    if (recovery) finishRecovery();
-    setError("");
-    setSuccess("");
-  }
+  const [success, setSuccess] = useState(false);
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,7 +67,7 @@ export function AccountSettings({ user, recovery, finishRecovery }: {
     setError("");
     setBusy(true);
     try {
-      if (action === "password" && fields.get("password") !== fields.get("repeat")) {
+      if (action !== "delete" && fields.get("password") !== fields.get("repeat")) {
         setError("Passwords don’t match.");
         return;
       }
@@ -84,13 +83,13 @@ export function AccountSettings({ user, recovery, finishRecovery }: {
         if (error) throw error;
         try { clearDeviceData(user.id); } catch { /* Browser storage can be disabled. */ }
         const result = await client.auth.signOut({ scope: "local" });
-        if (result.error) setError("Account deleted. Close this tab and clear site data to finish signing out.");
+        if (!result.error) onDeleted();
+        else setError("Account deleted. Close this tab and clear site data to finish signing out.");
       } else {
         const password = String(fields.get("password"));
         const { error } = await client.auth.updateUser({ password });
         if (error) throw error;
-        change(null);
-        setSuccess("Password updated.");
+        setSuccess(true);
       }
     } catch {
       setError(action === "delete" ? "Account deletion could not be confirmed. Please try signing in again." :
@@ -100,18 +99,18 @@ export function AccountSettings({ user, recovery, finishRecovery }: {
     }
   }
 
-  return <section className="account-settings" aria-label="Account settings">
-    {!action ? <>
-      <button className="rank-skip" onClick={() => change("password")}>Change password</button>
-      <button className="rank-skip danger" onClick={() => change("delete")}>Delete account</button>
-      {success && <p role="status">{success}</p>}
-    </> : <form className="email-form" onSubmit={submit}>
-      <h2>{action === "delete" ? "Delete account" : "Set a new password"}</h2>
+  return <dialog ref={dialog} className="account-dialog" aria-labelledby="account-title"
+    onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    {success ? <div className="email-form">
+      <h2 role="status" id="account-title">Password updated.</h2>
+      <button type="button" className="landing-button" onClick={close}>Done</button>
+    </div> : <form className="email-form" onSubmit={submit}>
+      <h2 id="account-title">{action === "delete" ? "Delete account" : "Set a new password"}</h2>
       {action === "delete" && <p>This permanently removes your cloud saves and public teams. Anonymous results and copies shared by link remain.</p>}
       {!recovery && <label className="email-field">Current password
         <input type="password" required autoComplete="current-password" name="current" />
       </label>}
-      {action === "password" && <>
+      {action !== "delete" && <>
         <label className="email-field">New password
           <input required minLength={8} type="password" autoComplete="new-password" name="password" />
         </label>
@@ -120,8 +119,8 @@ export function AccountSettings({ user, recovery, finishRecovery }: {
         </label>
       </>}
       {error && <p role="alert">{error}</p>}
-      <button className="landing-button" disabled={busy}>{action === "delete" ? "Delete permanently" : "Update password"}</button>
-      <button type="button" className="rank-skip" disabled={busy} onClick={() => change(null)}>Cancel</button>
+      <button className={action === "delete" ? "landing-button danger" : "landing-button"} disabled={busy}>{action === "delete" ? "Delete permanently" : "Update password"}</button>
+      <button type="button" className="rank-skip" disabled={busy} onClick={close}>Cancel</button>
     </form>}
-  </section>;
+  </dialog>;
 }

@@ -128,6 +128,33 @@ try {
   assert.equal(download.suggestedFilename(),"Beta.png");
   assert.equal((await readFile(await download.path())).readUInt32BE(16),1400);
   await button(a,"Close").click();
+  for (const width of [320,390,1280]) {
+    await a.setViewportSize({width,height:844});
+    const settings = button(a,"Settings");
+    await settings.hover();
+    const highlight = item => button(a,item).evaluate(el => getComputedStyle(el).backgroundColor);
+    await button(a,"Delete account").hover();
+    assert.equal(await highlight("Delete account"),"rgb(255, 232, 236)");
+    await button(a,"Change password").hover();
+    assert.equal(await highlight("Change password"),"rgb(255, 245, 210)");
+    assert.equal(await highlight("Delete account"),"rgba(0, 0, 0, 0)");
+    await button(a,"Rank").hover();
+    await a.locator(".settings-actions").waitFor({state:"detached"});
+    await settings.click();
+    const bounds = await a.locator(".settings-actions").boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+    await a.keyboard.press("Tab");
+    assert.equal(await a.evaluate(() => document.activeElement.textContent),"Change password");
+    assert.equal(await highlight("Change password"),"rgb(255, 245, 210)");
+    await a.keyboard.press("Escape");
+    assert.equal(await settings.getAttribute("aria-expanded"),"false");
+    await settings.click();
+    await button(a,"Change password").click();
+    await a.getByLabel("Current password").waitFor();
+    await a.keyboard.press("Escape");
+    await a.locator(".account-dialog").waitFor({state:"detached"});
+  }
+  await button(a,"Settings").click();
   await button(a,"Sign out").click();
   await a.getByLabel("Email").waitFor();
   console.log("Profile privacy, sharing, PNG and sign-out passed");
