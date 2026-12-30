@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { DailyGoal, useDailyVotes } from "./DailyGoal";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { DailyGoal, goal, useDailyVotes } from "./DailyGoal";
 import { playHandheld } from "../services/handheldAudio";
 import { thumbnailUrl } from "../services/thumbnail";
 import type { DexEntry } from "../types";
 import { PublishedPortrait } from "./PublishedPortrait";
 import { hasRankingPool, nextMatch, reportTeam, vote } from "../services/ranking";
 import { backgrounds, type SharedTeam } from "../services/teamLink";
+
+const GoalDialog = lazy(() => import("./GoalDialog"));
 
 async function fetchMatch(catalog: DexEntry[], previous?: string) {
   const next = await nextMatch(catalog, previous);
@@ -55,14 +57,19 @@ function failure(reason: { code?: string } | null): Failure {
   return reason?.code === "PT429" ? "limited" : "offline";
 }
 const limitMessage = "Please wait a minute before trying again.";
-export function Rank({ catalog }: { catalog: DexEntry[] }) {
+export function Rank({ catalog, onBuild }: { catalog: DexEntry[]; onBuild?: () => void }) {
   const [lastVote, setLastVote] = useState<string>();
-  const count = useDailyVotes(lastVote);
+  const [goalVote, setGoalVote] = useState<string>();
+  const count = useDailyVotes(lastVote, setGoalVote);
   const [match, setMatch] = useState<Match>();
   const [advancing, setAdvancing] = useState(false);
   const [failed, setFailed] = useState<Failure>();
   const [request, setRequest] = useState<{ previous?: string }>({});
   const upcoming = useRef<Promise<Match | Failure> | null>(null);
+  const showGoal = !!onBuild && count === goal;
+  useEffect(() => {
+    if (!showGoal && goalVote) setGoalVote(undefined);
+  }, [showGoal, goalVote]);
   useEffect(() => {
     let active = true;
     const pending = upcoming.current ??= fetchMatch(catalog, request.previous).catch(failure);
@@ -81,22 +88,37 @@ export function Rank({ catalog }: { catalog: DexEntry[] }) {
     setAdvancing(true);
     setRequest({ previous });
   }
-  if ((!match || match === "short") && (failed || match !== undefined) && !advancing) return <div className="build-intro">
-    {failed ? <p role="alert">{failed === "limited" ? limitMessage : "Could not load a matchup. Check your connection."}</p> :
-      <h1>{match === "short" ? "More teams are needed to start ranking." :
-        request.previous && request.previous !== lastVote ? "No other matchups right now." : "You’re all caught up!"}</h1>}
-    <DailyGoal count={count} />
-    <button className="landing-button" onClick={() => load()}>Try again</button>
-  </div>;
-  if (!match || match === "short") return <RankPlaceholder />;
-  return <MatchView key={match.id} matchup={match.id} pair={match.pair} catalog={catalog} count={count} advancing={advancing} failed={failed}
-    focusFirst={!!request.previous && request.previous !== match.id} advance={() => load(match.id)}
-    submit={async side => {
-      const result = await vote(match, side);
-      setLastVote(match.id);
-      upcoming.current = fetchMatch(catalog, match.id).catch(failure);
-      return result;
-    }} />;
+  function keepVoting() {
+    setGoalVote(undefined);
+    // The voter may already have advanced while the daily count was loading.
+    if (match && match !== "short" && match.id === goalVote && !advancing) load(match.id);
+  }
+
+  let content;
+  if (match && match !== "short") {
+    content = <MatchView key={match.id} matchup={match.id} pair={match.pair} catalog={catalog} count={count} advancing={advancing} failed={failed}
+      focusFirst={!!request.previous && request.previous !== match.id} advance={() => load(match.id)}
+      submit={async side => {
+        const result = await vote(match, side);
+        setLastVote(match.id);
+        upcoming.current = fetchMatch(catalog, match.id).catch(failure);
+        return result;
+      }} />;
+  } else if ((failed || match !== undefined) && !advancing) {
+    content = <div className="build-intro">
+      {failed ? <p role="alert">{failed === "limited" ? limitMessage : "Could not load a matchup. Check your connection."}</p> :
+        <h1>{match === "short" ? "More teams are needed to start ranking." :
+          request.previous && request.previous !== lastVote ? "No other matchups right now." : "You’re all caught up!"}</h1>}
+      <DailyGoal count={count} />
+      <button className="landing-button" onClick={() => load()}>Try again</button>
+    </div>;
+  } else content = <RankPlaceholder />;
+  return <>
+    {content}
+    {showGoal && goalVote && <Suspense fallback={null}>
+      <GoalDialog onBuild={onBuild} dismiss={() => setGoalVote(undefined)} keepVoting={keepVoting} />
+    </Suspense>}
+  </>;
 }
 
 type Result = { left: number; total: number };

@@ -9,6 +9,7 @@ const origin = "http://127.0.0.1:4174";
 const fakeAuth = `
   let session = null;
   let library = [];
+  let votes = 9;
   let notify;
   window.counts = [];
   export const client = {
@@ -22,6 +23,10 @@ const fakeAuth = `
     },
     async rpc(method, args) {
       if (method === "count_client_error") window.counts.push(args);
+      if (method === "cast_vote") {
+        votes++;
+        return { data: {team_a:"Alpha", votes_a:3, total:4} };
+      }
       if (method === "change_save") {
         if (session?.user.id !== "member" || args.p_owner !== "member") throw Error("Account required");
         library = [{ ...args.p_data, version: 1, revision: 1, id: "saved" }];
@@ -32,8 +37,8 @@ const fakeAuth = `
         snapshot: { data: [1,name,[[1],[2],[3],[4],[5],[6]],0,0,90,index,true] }
       }));
       return {data: {
-        saved_library: library, my_ranked_teams: rows, next_matchup: null,
-        daily_vote_count: 0, has_ranking_pool: true,
+        saved_library: library, my_ranked_teams: rows, next_matchup: {id:"match-" + votes, pair:rows},
+        daily_vote_count: votes, has_ranking_pool: true,
       }[method]};
     },
   };
@@ -100,22 +105,48 @@ try {
   await openDraft(a,"Alpha");
   await openDraft(b,"Beta");
   const signIn = async page => {
-    await button(page,"Already have an account? Sign in").click();
     await page.getByLabel("Email").fill("sample@example.com");
     await page.getByLabel("Password").fill("test-password");
     await button(page,"Sign in").click();
   };
   const signup = page => page.getByRole("dialog", {name:"Create account"});
+  const checkProfileSignIn = async (page, action) => {
+    await page.getByRole("heading", {name:"Sign in to " + action, exact:true}).waitFor();
+    assert.equal(await button(page,"Profile").getAttribute("aria-current"),"page");
+    assert.equal(await page.getByRole("dialog").count(),0);
+    assert.equal(await button(page,"Sign in").evaluate(el => el.nextElementSibling.textContent),"Forgot password?");
+  };
+  const goal = page => page.getByRole("dialog", {name:"Daily goal complete!"});
+  const guest = await context.newPage();
+  await guest.goto(origin);
+  await guest.evaluate(() => localStorage.removeItem("pokemonDraft.v1"));
+  await guest.reload();
+  await guest.setViewportSize({width:320,height:720});
+  await button(guest,"Vote for Alpha").click();
+  await goal(guest).waitFor();
+  assert.ok(await goal(guest).evaluate(el => el.scrollWidth <= el.clientWidth));
+  await button(guest,"Build my team").click();
+  await guest.locator("#build-title:focus").waitFor();
+  assert.equal(await guest.getByRole("dialog").count(),0);
+  await guest.close();
+
+  await button(a,"Vote for Alpha").click();
+  await goal(a).waitFor();
+  await goal(a).getByText("10 votes today").waitFor();
+  await goal(a).getByText("Build my team").waitFor();
+  await button(a,"Keep voting").click();
+  await button(a,"Vote for Beta").click();
+  await a.getByRole("progressbar", {name:"Daily voting goal"}).waitFor();
+  await a.locator('[aria-valuetext="11 votes today, goal 10"]').waitFor();
+  assert.equal(await a.locator(".goal-dialog").count(),0);
   await button(b,"Save team").click();
-  await signup(b).getByText(/Save this team privately/).waitFor();
-  await b.keyboard.press("Escape");
+  await checkProfileSignIn(b,"save");
+  await button(b,"Customize").click();
   await b.locator(".save-menu h2 button").click();
   await button(b,"Save Team").click();
-  await signup(b).waitFor();
+  await checkProfileSignIn(b,"save");
   assert.equal(await b.evaluate(() => localStorage.getItem("pokemonTeams")),null);
-  await b.getByLabel("Email").fill("sample@example.com");
-  await b.getByLabel("Password").fill("test-password");
-  await button(b,"Create account").click();
+  await signIn(b);
   await b.locator(".team-editor input:focus").waitFor();
   assert.equal(await b.getByLabel("Team name",{exact:true}).inputValue(),"Beta");
   await button(b,"Save Team").click();
@@ -123,6 +154,17 @@ try {
   await b.locator(".save-menu h2 button").click();
   await b.getByText("Cloud saves").waitFor();
   await b.locator(".saved-list").getByText("Beta").waitFor();
+  await b.keyboard.press("Escape");
+  await button(b,"Rank").click();
+  await button(b,"Vote for Alpha").click();
+  await goal(b).waitFor();
+  await button(b,"Build my team").click();
+  await b.locator("#build-title:focus").waitFor();
+  assert.equal(await b.getByRole("dialog").count(),0);
+  assert.equal(await b.locator(".publish-box").count(),0);
+  assert.equal(await b.locator(".save-menu h2 button").textContent(),"Beta");
+  assert.equal(await b.locator(".portrait button.member").count(),6);
+  console.log("The tenth vote offers the same builder to guests and members without changing the team");
   assert.equal(await b.evaluate(() => localStorage.getItem("pokemonTeams")),null);
   // Simulate a team created locally before account-only saves.
   await b.evaluate(() => {
@@ -143,17 +185,18 @@ try {
   await button(a,"Copy").click();
   await a.getByText("Graphic copied.").waitFor();
   await button(a,"Copy").click();
-  await signup(a).getByText(/used your free share/).waitFor();
+  await checkProfileSignIn(a,"share");
+  await a.getByText(/used your free share/).waitFor();
   assert.equal(await a.evaluate(() => window.copies),1);
-  await a.keyboard.press("Escape");
+  await button(a,"Customize").click();
   await button(b,"Share").click();
-  await signup(b).waitFor();
+  await checkProfileSignIn(b,"share");
   await signIn(b);
   const [resumed] = await Promise.all([b.waitForEvent("download"),button(b,"Download Desktop wallpaper").click()]);
   assert.equal(resumed.suggestedFilename(),"Gamma.png");
   await button(b,"Close").click();
   await b.close();
-  console.log("One guest share across tabs, then sign-up and share resumption");
+  console.log("One guest share across tabs, then Profile sign-in and share resumption");
   for (const width of [320, 390, 1280]) {
     await a.setViewportSize({width,height:844});
     await button(a,"Lock team").click();
@@ -172,6 +215,7 @@ try {
   console.log("Responsive lock, avatar editor and picker passed");
   await button(a,"Publish team").click();
   await signup(a).getByText(/Publish this team/).waitFor();
+  await button(a,"Already have an account? Sign in").click();
   await signIn(a);
   const name = a.getByLabel("Public team name");
   assert.equal(await name.inputValue(),"Alpha");

@@ -123,7 +123,7 @@ export function TeamMenu({ owner, loading, importGuest, requestSave, menuState, 
       {open && (
         <div className="team-options">
           <button onClick={() => edit("rename")}><Icon name="rename" />Rename Team</button>
-          <button aria-haspopup={requestSave ? "dialog" : undefined} onClick={() => {
+          <button onClick={() => {
             if (requestSave) { close(); requestSave(); }
             else if (!selectedName) edit("save");
             else closeOnSuccess(saveTeam());

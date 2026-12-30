@@ -32,7 +32,7 @@ The 87 source rows cover nine generations. The import uses National Dex species 
 
 ### Behavior and limits
 
-The daily goal is 20 votes. The bar counts saved votes since midnight in the browser's time zone and refreshes after a confirmed vote, at local midnight and when the tab becomes visible. Skips and duplicate submissions add nothing. Voting stays open after reaching the goal.
+The daily goal is 10 votes. After the tenth confirmed vote, guests and members can choose **Build my team** or **Keep voting**. Opening the builder preserves the current lineup. The bar counts saved votes since midnight in the browser's time zone and refreshes after a confirmed vote, at local midnight and when the tab becomes visible. Skips and duplicate submissions add nothing. Voting stays open after reaching the goal.
 
 Rank requires at least two active teams outside the voter's account. Each pair accepts one vote per identity, independent of display order. Skipping leaves the pair eligible later. Underexposed teams receive extra chances to appear. Matchups expire after 15 minutes. Percentages use votes for that specific pair. Global ranks include all published teams, with equal ratings sharing a rank. Elo starts at 1,000 and uses K = 32 and a 400-point scale.
 
@@ -48,7 +48,7 @@ Deploy the contents of `build/`, including the generated `_headers` file. If you
 
 Apply migrations in filename order before releasing the client. Configure Supabase Auth IP rate limits and verify guest sign-in, registration, login and password recovery on your host.
 
-The ranking migration limits each identity to 60 match requests and 40 votes per minute, 20 outstanding pairs, 12 active publications, 30 publications and 10 report requests per database day. The 20-vote daily goal is separate. Failed transactions roll back counters. Use gateway controls for rejected traffic. Guest deletion anonymizes historical votes but cannot reconstruct already lost votes. Schedule cleanup of expired unvoted pairs and inactive guest accounts according to your retention policy.
+The ranking migration limits each identity to 60 match requests and 40 votes per minute, 20 outstanding pairs, 12 active publications, 30 publications and 10 report requests per database day. The 10-vote daily goal is separate. Failed transactions roll back counters. Use gateway controls for rejected traffic. Guest deletion anonymizes historical votes but cannot reconstruct already lost votes. Schedule cleanup of expired unvoted pairs and inactive guest accounts according to your retention policy.
 
 Use a privileged SQL console to review reports. The two flags withdraw the team and suspend future publishing respectively. Both false dismisses a report.
 
@@ -61,7 +61,7 @@ join public.teams t on t.id=r.team where reviewed_at is null group by t.id;
 
 ## Accounts and saves
 
-With Supabase configured, guests can build teams and recover a local draft. **Save team** and **Publish team** open account creation with a sign-in option. After authentication, the original tab resumes the action with the current team. Saving creates a private cloud copy (up to 200 per account). Publishing creates a separate public snapshot.
+With Supabase configured, guests can build teams and recover a local draft. **Save team** and repeat shares take guests to **Profile** to sign in. Only **Publish team** opens the Create account dialog. After authentication, the original tab resumes the action with the current team. Saving creates a private cloud copy (up to 200 per account). Publishing creates a separate public snapshot.
 
 Guests can copy a portrait or share it through the device once per browser profile. Opening the dialog, canceling a share, failing to copy or downloading a wallpaper does not use the allowance. The app records a successful share in browser storage. Clearing that storage resets the allowance.
 

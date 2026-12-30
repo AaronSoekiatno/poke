@@ -6,7 +6,7 @@ import type { TeamAction } from "../services/workspace";
 const reasons = {
   save: "Save this team privately and open it on any device.",
   publish: "Publish this team to see how it ranks.",
-  share: "You’ve used your free share. Create an account or sign in to share more teams.",
+  share: "You’ve used your free share. Sign in to share more teams.",
 };
 
 type Issues = { email?: string; password?: string; form?: string; credentials?: boolean };
@@ -24,7 +24,8 @@ function fieldError(input: HTMLInputElement, register: boolean) {
 export default function EmailForm({ action }: { action?: TeamAction }) {
   const id = useId();
   const [forgot, setForgot] = useState(false);
-  const [register, setRegister] = useState(!!action);
+  const publishing = action === "publish";
+  const [register, setRegister] = useState(publishing);
   const [busy, setBusy] = useState(false);
   const [issues, setIssues] = useState<Issues>({});
   const [confirmEmail, setConfirmEmail] = useState("");
@@ -82,7 +83,7 @@ export default function EmailForm({ action }: { action?: TeamAction }) {
     }
   }
 
-  const titleId = action ? "team-login-title" : undefined;
+  const titleId = publishing ? "team-login-title" : undefined;
   if (forgot) return <ForgotPassword titleId={titleId} close={() => setForgot(false)} />;
   const forgotPassword = !register && (
     <button type="button" className="rank-skip" disabled={busy} onClick={() => setForgot(true)}>Forgot password?</button>
@@ -108,10 +109,10 @@ export default function EmailForm({ action }: { action?: TeamAction }) {
         aria-describedby={issues.password ? id + "-password-error" : issues.credentials ? id + "-error" : undefined} />
       {issues.password && <p role="alert" id={id + "-password-error"}>{issues.password}</p>}
     </div>
-    {action && forgotPassword}
+    {publishing && forgotPassword}
     {issues.form && <p role="alert" id={id + "-error"}>{issues.form}</p>}
     <button className="landing-button" disabled={busy}>{register ? "Create account" : "Sign in"}</button>
-    {!action && forgotPassword}
+    {!publishing && forgotPassword}
     <button type="button" className="rank-skip" disabled={busy} onClick={() => {
       setRegister(!register);
       setIssues({});

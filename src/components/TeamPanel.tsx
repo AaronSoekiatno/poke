@@ -1,5 +1,5 @@
-import { lazy, Suspense, useRef, useState } from "react";
-import type { TeamAction } from "../services/workspace";
+import { lazy, Suspense, useRef } from "react";
+import type { ProfileIntent, TeamAction } from "../services/workspace";
 import type { DexEntry, Team } from "../types";
 import { TeamMenu, type MenuControls, type TeamMenuProps } from "./TeamMenu";
 import { portraitFile } from "../services/exportPortrait";
@@ -12,12 +12,12 @@ import { TeamPortrait } from "./TeamPortrait";
 import type { Trainer } from "../services/trainer";
 
 const Publish = lazy(() => import("./Publish").then(module => ({ default: module.Publish })));
-const TeamAccountDialog = lazy(() => import("./TeamAccountDialog"));
 
 interface Props extends MenuControls {
   resume?: TeamAction;
   locked: boolean;
   signedIn: boolean;
+  onSignIn: (request: ProfileIntent) => void;
   onPublished: () => void;
   scene: number;
   onChangeBackground: () => void;
@@ -33,16 +33,15 @@ interface Props extends MenuControls {
   onStart: () => void;
 }
 
-export function TeamPanel({ resume, locked, signedIn, onPublished, scene, onChangeBackground, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
+export function TeamPanel({ resume, locked, signedIn, onSignIn, onPublished, scene, onChangeBackground, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
   const avatarWidth = 0.14 * avatarSize / 100;
   const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
-  const [prompt, setPrompt] = useState<"save" | "share" | null>(null);
-  const requestSave = menu.requiresAccount ? () => setPrompt("save") : undefined;
   const hasMembers = team.some(Boolean);
   const saved = !menu.requiresAccount && menu.isSaved && !menu.dirty;
 
   const snapshot = { name: menu.selectedName, team, formation, avatarSize, scene, trainer };
+  const requestSave = menu.requiresAccount ? () => onSignIn({ action: "save", snapshot }) : undefined;
 
   function renderFile() {
     return portraitFile(portrait.current!, background.file, menu.selectedName, avatarWidth, trainer);
@@ -76,20 +75,16 @@ export function TeamPanel({ resume, locked, signedIn, onPublished, scene, onChan
       {hasMembers && (
         <div className="portrait-actions">
           <button type="button" className="save-action" disabled={saved || menuState === "save" || menuState === "rename"}
-            aria-haspopup={requestSave ? "dialog" : undefined}
             onClick={requestSave ?? (() => menu.selectedName ? menu.saveTeam() : setMenuState("save"))}>
             {saved ? "Saved" : "Save team"}
           </button>
           <SharePortrait renderFile={renderFile} resume={resume === "share"}
-            onLimit={menu.requiresAccount ? () => setPrompt("share") : undefined} />
+            onLimit={menu.requiresAccount ? () => onSignIn({ action: "share", snapshot }) : undefined} />
           <Suspense fallback={null}>
             <Publish resume={resume === "publish"} key={menu.selectedName} signedIn={signedIn} snapshot={snapshot} onPublished={onPublished} />
           </Suspense>
         </div>
       )}
-      {prompt && <Suspense fallback={null}>
-        <TeamAccountDialog action={prompt} snapshot={snapshot} dismiss={() => setPrompt(null)} />
-      </Suspense>}
     </div>
   );
 }

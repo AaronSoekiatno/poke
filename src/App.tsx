@@ -4,7 +4,7 @@ import { Rank, RankPlaceholder } from "./components/Rank";
 import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
-import { AccountScope, PendingTeam, type TeamIntent } from "./services/workspace";
+import { AccountScope, PendingTeam, type ProfileIntent, type TeamIntent } from "./services/workspace";
 import { lazy, useCallback, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
@@ -60,6 +60,7 @@ function Builder() {
 
   const [menuState, setMenuState] = useState<MenuState>(null);
   const intent = useRef<TeamIntent | null>(null);
+  const [profileAction, setProfileAction] = useState<ProfileIntent["action"]>();
   const [incoming, setIncoming] = useState<{ owner: string; intent: TeamIntent } | null>(null);
   const [recoveryOwner, setRecoveryOwner] = useState("");
   const onSession = useCallback((next: User | null, reset = false) => {
@@ -117,10 +118,14 @@ function Builder() {
     };
   }, [profile, owner, ready]);
 
-  function navigate(value: Page) {
+  function navigate(value: Page, request?: ProfileIntent) {
     setMenuState(null);
-    if (profile || value === "profile") setPage(value);
-    else scrollToSection(value, true);
+    if (profile || value === "profile") {
+      // Leaving sign-in cancels the pending save or share without discarding the draft.
+      intent.current = request ?? null;
+      setProfileAction(request?.action);
+      setPage(value);
+    } else scrollToSection(value, true);
   }
 
   return (
@@ -129,7 +134,7 @@ function Builder() {
         page={page} user={user} onNavigate={navigate} onSession={onSession} />
       {!ready ? <main className="landing"><RankPlaceholder /></main> : <AccountScope.Provider value={owner}>
         <PendingTeam.Provider value={intent}>
-          <Workspace key={owner} user={user} owner={owner} profile={profile}
+          <Workspace key={owner} user={user} owner={owner} page={page} profileAction={profileAction}
             menuState={menuState} setMenuState={setMenuState}
             home={home} builder={builder} navigate={navigate} incoming={incoming?.owner === owner ? incoming.intent : null} />
         </PendingTeam.Provider>
@@ -138,17 +143,24 @@ function Builder() {
   );
 }
 
-function Workspace({ user, owner, profile, menuState, setMenuState, home, builder, navigate, incoming }: {
-  user: User | null; owner: string; profile: boolean;
-  menuState: MenuState; setMenuState: (value: MenuState) => void; navigate: (page: Page) => void;
+function Workspace({ user, owner, page, profileAction, menuState, setMenuState, home, builder, navigate, incoming }: {
+  user: User | null; owner: string; page: Page;
+  profileAction?: ProfileIntent["action"];
+  menuState: MenuState; setMenuState: (value: MenuState) => void; navigate: (page: Page, request?: ProfileIntent) => void;
   home: React.RefObject<HTMLElement | null>; builder: React.RefObject<HTMLElement | null>;
   incoming: TeamIntent | null;
 }) {
+  const profile = page === "profile";
   const signedIn = !!user && !user.is_anonymous;
   const [activeSlot, setActiveSlot] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const lineup = useTeam(owner, incoming?.snapshot);
   const dex = usePokemon(configured || pickerOpen || lineup.teamIds.size > 0);
+
+  function continueFromGoal() {
+    navigate("customize");
+    document.getElementById("build-title")?.focus({ preventScroll: true });
+  }
 
   function openPicker(index: number) {
     setActiveSlot(index);
@@ -175,7 +187,7 @@ function Workspace({ user, owner, profile, menuState, setMenuState, home, builde
         </Suspense>}
         <Suspense fallback={profilePreview}>
           {!configured ? customize :
-            !signedIn ? <EmailForm /> :
+            !signedIn ? <EmailForm action={profileAction} /> :
             dex.failed ? catalogError :
             !dex.list ? profilePreview :
             <Profile key={user.id} catalog={dex.list} customize={() => navigate("customize")} />}
@@ -184,17 +196,18 @@ function Workspace({ user, owner, profile, menuState, setMenuState, home, builde
       <main className="home" ref={home} hidden={profile}>
         <section className="landing rank" id="rank" aria-label="Rank">
           {!configured ? customize : dex.failed ? catalogError :
-            dex.list && user ? <Rank key={user.id} catalog={dex.list} /> : <RankPlaceholder />}
+            dex.list && user ? <Rank key={user.id} catalog={dex.list} onBuild={page === "rank" ? continueFromGoal : undefined} /> : <RankPlaceholder />}
         </section>
         <section className="landing" ref={builder} id="build" aria-labelledby="build-title">
           <div className="build-intro">
-            <h1 id="build-title">Build your own team</h1>
+            <h1 id="build-title" tabIndex={-1}>Build your own team</h1>
             <p>Choose your six. Create your graphic.</p>
           </div>
           {lineup.cloudFailed && <p role="alert">Could not load cloud saves. <button className="rank-skip" onClick={lineup.refreshCloud}>Retry</button></p>}
           <div className="dex" inert={lineup.saving || lineup.loading}>
             <section className="panel">
               <TeamPanel signedIn={signedIn} onPublished={() => navigate("profile")} team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
+                onSignIn={request => navigate("profile", request)}
                 locked={lineup.locked} resume={incoming?.snapshot.team === lineup.team ? incoming.action : undefined}
                 scene={lineup.scene} onChangeBackground={lineup.cycleBackground}
                 menuState={menuState} setMenuState={setMenuState}

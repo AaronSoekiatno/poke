@@ -41,7 +41,7 @@ test("without Supabase, Rank never offers simulated matchups", async () => {
 test("skip without progress, keep voting past the goal and preserve both homepage sections", async () => {
   vi.mocked(ranking.nextMatch).mockResolvedValueOnce(match("a")).mockResolvedValueOnce(match("b"))
     .mockResolvedValueOnce(match("c"));
-  vi.mocked(ranking.dailyVoteCount).mockResolvedValueOnce(20).mockResolvedValue(21);
+  vi.mocked(ranking.dailyVoteCount).mockResolvedValueOnce(10).mockResolvedValue(11);
   vi.mocked(ranking.vote).mockResolvedValue({ left: 60, total: 5 });
   const sound = vi.spyOn(audio, "playHandheld");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
@@ -56,10 +56,12 @@ test("skip without progress, keep voting past the goal and preserve both homepag
   expect(sound).not.toHaveBeenCalledWith("vote");
   const [left, right] = await screen.findAllByRole("button", { name: /^Vote for/ });
   expect(ranking.dailyVoteCount).toHaveBeenCalledOnce();
-  expect(screen.getByText("20 / 20")).toBeVisible();
+  expect(screen.getByText("10 / 10")).toBeVisible();
+  expect(document.querySelector(".goal-dialog")).toBeNull();
   fireEvent.click(left);
   await screen.findByText("Your choice");
-  await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "21 votes today, goal 20"));
+  await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "11 votes today, goal 10"));
+  expect(document.querySelector(".goal-dialog")).toBeNull();
   expect(sound).toHaveBeenCalledWith("vote");
   expect(right).toBeDisabled();
   expect(screen.getAllByText(/^\d+%$/).reduce((sum, el) => sum + parseInt(el.textContent!), 0)).toBe(100);
@@ -78,6 +80,71 @@ test("skip without progress, keep voting past the goal and preserve both homepag
   fireEvent.click(screen.getByText("Next matchup"));
   expect(await screen.findByLabelText("Vote for c0")).toBeEnabled();
   expect(screen.queryByText(/%$/)).toBeNull();
+});
+
+test("the tenth confirmed vote offers a return to the draft and lets the voter continue", async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  service.nextMatch.mockReset().mockResolvedValueOnce(match("a")).mockResolvedValueOnce(match("b"))
+    .mockResolvedValueOnce(match("c"));
+  service.dailyVoteCount.mockReset().mockResolvedValueOnce(9).mockResolvedValueOnce(10).mockResolvedValue(11);
+  service.vote.mockReset().mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ left: 60, total: 5 });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  localStorage.setItem("pokemonDraft.v1", JSON.stringify({
+    source: "", name: "Draft", scene: 0, avatarSize: 90, formation: null,
+    team: [{ id: 25, name: "Pikachu", imageUrl: "/pikachu.png" }, null, null, null, null, null],
+  }));
+  render(<App />);
+  const card = await screen.findByLabelText("Vote for a0");
+  fireEvent.click(card);
+  await screen.findByRole("alert");
+  expect(document.querySelector(".goal-dialog")).toBeNull();
+  fireEvent.click(card);
+  await screen.findByText("10 / 10");
+  expect(screen.getByText("60%")).toBeVisible();
+  const dialog = await screen.findByRole("dialog", { name: "Daily goal complete!" }, { timeout: 2500 });
+  expect(dialog).toHaveTextContent("Build my team");
+  expect(dialog).toHaveTextContent("10 votes today");
+  expect(dialog).not.toHaveTextContent(/account|publish/i);
+  fireEvent.click(screen.getByText("Keep voting"));
+  expect(await screen.findByLabelText("Vote for b0")).toBeEnabled();
+  fireEvent.click(screen.getByLabelText("Vote for b0"));
+  await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "11 votes today, goal 10"));
+  expect(document.querySelector(".goal-dialog")).toBeNull();
+  expect(screen.getByLabelText("Slot 1, Pikachu")).toBeInTheDocument();
+  localStorage.removeItem("pokemonDraft.v1");
+});
+
+test("a delayed daily count still prompts after Next without skipping the new matchup", async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  let confirm!: (value: number) => void;
+  const pending = new Promise<number>(resolve => { confirm = resolve; });
+  service.dailyVoteCount.mockReset().mockResolvedValueOnce(9).mockReturnValueOnce(pending);
+  service.nextMatch.mockReset().mockResolvedValueOnce(match("first")).mockResolvedValueOnce(match("next"));
+  service.vote.mockReset().mockResolvedValue({ left: 60, total: 5 });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  render(<App />);
+  fireEvent.click(await screen.findByLabelText("Vote for first0"));
+  fireEvent.click(await screen.findByText("Next matchup"));
+  await screen.findByLabelText("Vote for next0");
+  await act(async () => confirm(10));
+  await screen.findByRole("dialog", { name: "Daily goal complete!" }, { timeout: 2500 });
+  fireEvent.click(screen.getByText("Keep voting"));
+  expect(screen.getByLabelText("Vote for next0")).toBeEnabled();
+  expect(service.nextMatch).toHaveBeenCalledTimes(2);
+});
+
+test("a visibility refresh syncs the daily goal without prompting or replaying a previous vote", async () => {
+  const onGoal = vi.fn();
+  service.dailyVoteCount.mockReset().mockResolvedValueOnce(9).mockResolvedValue(10);
+  const hook = renderHook(({ id }) => useDailyVotes(id, onGoal), { initialProps: { id: "vote-9" } });
+  await waitFor(() => expect(hook.result.current).toBe(9));
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(() => expect(hook.result.current).toBe(10));
+  hook.rerender({ id: "vote-10" });
+  await act(async () => {});
+  expect(onGoal).not.toHaveBeenCalled();
 });
 
 test("retains results through a slow prefetch, failure and retry", async () => {

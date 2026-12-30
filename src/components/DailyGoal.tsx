@@ -1,17 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dailyVoteCount } from "../services/ranking";
 
-const goal = 20;
+export const goal = 10;
 
-export function useDailyVotes(lastVote?: string) {
+export function useDailyVotes(lastVote?: string, onGoal?: (match: string) => void) {
   const [count, setCount] = useState<number | null>();
+  const completed = useRef(false);
   useEffect(() => {
     let request = 0;
     let timer: number;
-    function refresh() {
+    function refresh(vote?: string) {
       const current = ++request;
       dailyVoteCount().then(
-        value => { if (current === request) setCount(value); },
+        value => {
+          if (current !== request) return;
+          setCount(value);
+          // Only a confirmed vote can trigger the dialog. Other refreshes just sync progress.
+          if (vote && value === goal && !completed.current) onGoal?.(vote);
+          completed.current = value >= goal;
+        },
         () => { if (current === request) setCount(null); },
       );
       window.clearTimeout(timer);
@@ -22,14 +29,14 @@ export function useDailyVotes(lastVote?: string) {
     function resume() {
       if (!document.hidden) refresh();
     }
-    refresh();
+    refresh(lastVote);
     document.addEventListener("visibilitychange", resume);
     return () => {
       request++;
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [lastVote]);
+  }, [lastVote, onGoal]);
   return count;
 }
 

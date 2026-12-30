@@ -60,34 +60,35 @@ test("a duplicate public name keeps the draft open for correction", async () => 
 });
 
 test("uses server totals in display order and only reveals them after a successful vote", async () => {
-  daily.mockReset().mockResolvedValueOnce({ data: 19 }).mockResolvedValue({ data: 20 });
+  daily.mockReset().mockResolvedValueOnce({ data: 9 }).mockResolvedValue({ data: 10 });
   rpc.mockReset().mockResolvedValueOnce({ data: { id: "match", pair: [second, first] } })
     .mockResolvedValueOnce({ error: { message: "lost response" } })
     .mockResolvedValueOnce({ data: { team_a: "a", votes_a: 3, total: 4 } })
     .mockResolvedValueOnce({ data: null });
   render(<Rank catalog={dex} />);
   const vote = await screen.findByLabelText("Vote for Second");
-  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "19");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "10");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "9");
   expect(daily).toHaveBeenCalledWith({ p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   fireEvent.click(vote);
   expect(screen.queryByText(/Saving vote/)).toBeNull();
   await waitFor(() => expect(vote).toBeEnabled());
   expect(screen.getByRole("alert")).toHaveTextContent("Vote could not be confirmed");
   expect(daily).toHaveBeenCalledOnce();
-  expect(screen.getByText("19 / 20")).toBeVisible();
+  expect(screen.getByText("9 / 10")).toBeVisible();
   expect(screen.queryByText("Your choice")).toBeNull();
   expect(screen.queryByText(/%$/)).toBeNull();
   fireEvent.click(vote);
   await screen.findByText("Your choice");
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(await screen.findByText("20 / 20")).toBeVisible();
-  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
+  expect(await screen.findByText("10 / 10")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "10");
   expect(rpc).toHaveBeenCalledWith("cast_vote", { p_matchup: "match", p_winner: "b" });
   expect(screen.getByText("25%").closest(".rank-card")).toHaveAttribute("data-picked","true");
   expect(screen.getByText("4 votes in this matchup")).toBeVisible();
   fireEvent.click(screen.getByText("Next matchup"));
   expect(await screen.findByText("Try again")).toBeVisible();
-  expect(screen.getByText("20 / 20")).toBeVisible();
+  expect(screen.getByText("10 / 10")).toBeVisible();
 });
 
 test("a progress error leaves voting available and a later refresh restores today's count", async () => {
@@ -97,7 +98,7 @@ test("a progress error leaves voting available and a later refresh restores toda
   expect(await screen.findByLabelText("Vote for First")).toBeEnabled();
   expect(screen.queryByText("Daily progress unavailable")).toBeNull();
   fireEvent(document, new Event("visibilitychange"));
-  expect(await screen.findByText("3 / 20")).toBeVisible();
+  expect(await screen.findByText("3 / 10")).toBeVisible();
 });
 
 test("published portraits offer no editable team link", async () => {

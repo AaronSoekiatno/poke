@@ -92,8 +92,8 @@
 .publish-box { width: 100%; padding: 14px; background: white; border-radius: 12px; }
 .publish-box form, .published-grid footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .publish-box p { width: 100%; }
-html:has(.team-login[open]) { overflow: hidden; }
-.team-login {
+html:has(.team-login[open], .goal-dialog[open]) { overflow: hidden; }
+.team-login, .goal-dialog {
   width: min(410px, 92vw);
   max-height: 90dvh;
   margin: auto;
@@ -103,7 +103,28 @@ html:has(.team-login[open]) { overflow: hidden; }
   color: var(--ink);
   box-shadow: 0 4px var(--ink);
 }
-.team-login::backdrop { background: #101826ad; }
+.team-login::backdrop, .goal-dialog::backdrop { background: #101826ad; }
+.goal-dialog {
+  border: 2px solid var(--ink);
+  background: linear-gradient(#e4faef, white 45%);
+  text-align: center;
+}
+.goal-dialog > div { padding: 32px clamp(18px, 5vw, 32px) 14px; }
+.goal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 24px;
+  padding: 6px 12px;
+  background: #bcf4d8;
+  color: #076543;
+  font-size: 14px;
+  font-weight: 800;
+}
+.goal-dialog h2 { margin-top: 12px; font-size: clamp(24px, 6vw, 30px); font-weight: 850; letter-spacing: -.045em; }
+.goal-dialog p { margin: 8px 0 22px; font-size: 15px; line-height: 1.5; color: #536479; }
+.goal-dialog .landing-button { width: 100%; }
+.goal-dialog .rank-skip { margin-top: 8px; font-size: 14px; }
 .team-login h2 { padding-right: 34px; }
 .login-close {
   position: absolute;
