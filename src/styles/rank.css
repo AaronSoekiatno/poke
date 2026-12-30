@@ -49,6 +49,7 @@
   padding: 6px 8px 0; min-height: 48px;
   font-size: clamp(17px, 4cqi, 24px); letter-spacing: -.035em;
 }
+.rank-caption { flex-wrap: wrap; }
 .rank-caption .report-team { position: relative; z-index: 1; order: 3; min-width: 36px; min-height: 40px; font-size: 20px; }
 .rank-caption .report-team:disabled { font-size: 12px; }
 .rank-caption strong { overflow-wrap: anywhere; margin-right: auto; font-weight: 850; }

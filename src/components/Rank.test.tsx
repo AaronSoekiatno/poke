@@ -7,7 +7,7 @@ import * as ranking from "../services/ranking";
 import * as audio from "../services/handheldAudio";
 
 const service = vi.hoisted(() => ({
-  configured: true, nextMatch: vi.fn(), vote: vi.fn(), dailyVoteCount: vi.fn(),
+  configured: true, hasRankingPool: vi.fn(), nextMatch: vi.fn(), vote: vi.fn(), dailyVoteCount: vi.fn(),
 }));
 vi.mock("../services/ranking", () => service);
 vi.mock("./Account", async () => {
@@ -119,4 +119,25 @@ test("an open ranking page refreshes at local midnight", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("distinguishes a short pool, exhausted votes, rate limits and expired pairs", async () => {
+  service.nextMatch.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null)
+    .mockRejectedValueOnce({ code: "PT429" }).mockResolvedValueOnce(match("expired"));
+  service.hasRankingPool.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  service.dailyVoteCount.mockResolvedValue(1);
+  service.vote.mockReset().mockRejectedValueOnce({ message: "Matchup unavailable" });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => catalog }));
+  render(<App />);
+  expect(await screen.findByText(/More teams are needed/)).toBeVisible();
+  fireEvent.click(screen.getByText("Try again"));
+  expect(await screen.findByText(/caught up/)).toBeVisible();
+  fireEvent.click(screen.getByText("Try again"));
+  expect(await screen.findByText(/wait a minute/)).toBeVisible();
+  fireEvent.click(screen.getByText("Try again"));
+  const card = await screen.findByLabelText("Vote for expired0");
+  fireEvent.click(card);
+  expect(await screen.findByText(/matchup expired/)).toBeVisible();
+  expect(card).toBeDisabled();
+  expect(screen.getByText("Next matchup")).toBeEnabled();
 });

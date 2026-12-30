@@ -4,18 +4,18 @@ import { Rank, RankPlaceholder } from "./components/Rank";
 import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
-import { ProfileAccount } from "./components/Account";
 import { AccountScope, PublishIntent } from "./services/workspace";
 import { lazy, useCallback, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
-import { PokemonPickerModal } from "./components/PokemonPickerModal";
 import { TeamPanel } from "./components/TeamPanel";
 import { usePokemon } from "./hooks/usePokemon";
 import { useTeam } from "./hooks/useTeam";
 import type { DexEntry, Pokemon } from "./types";
 import { readTeamLink, type SharedTeam } from "./services/teamLink";
 
+const ProfileAccount = lazy(() => import("./components/ProfileAccount"));
+const PokemonPickerModal = lazy(() => import("./components/PokemonPickerModal").then(module => ({ default: module.PokemonPickerModal })));
 const EmailForm = lazy(() => import("./components/EmailForm"));
 const Profile = lazy(() => import("./components/Profile").then(module => ({ default: module.Profile })));
 
@@ -40,6 +40,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
   const builder = useRef<HTMLElement>(null);
   const profile = page === "profile";
   const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(!configured);
   const signedIn = !!user && !user.is_anonymous;
 
   const [menuState, setMenuState] = useState<MenuState>(null);
@@ -59,6 +60,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
       setRecoveryOwner(next.id);
       setPage("profile");
     }
+    setReady(true);
     setUser(next);
   }, []);
   const owner = signedIn ? user.id : "";
@@ -80,6 +82,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
     function measure() {
       home.current?.style.setProperty("--header-height", header.offsetHeight + "px");
     }
+    if (!ready) return;
     measure();
     scrollToSection(page, returningFromProfile.current);
     returningFromProfile.current = false;
@@ -95,7 +98,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
       observer?.disconnect();
       window.removeEventListener("scroll", trackSection);
     };
-  }, [profile, owner]);
+  }, [profile, owner, ready]);
 
   function navigate(value: Page) {
     setMenuState(null);
@@ -106,14 +109,14 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
   return (
     <>
       <SiteHeader page={page} user={user} onNavigate={navigate} onSession={onSession} />
-      <AccountScope.Provider value={owner}>
+      {!ready ? <main className="landing"><RankPlaceholder /></main> : <AccountScope.Provider value={owner}>
         <PublishIntent.Provider value={intent}>
           <Workspace key={owner} user={user} owner={owner} profile={profile} initial={location.hash.startsWith("#team=") ? initial : undefined}
             catalog={catalog} invalid={invalid} menuState={menuState} setMenuState={setMenuState}
             home={home} builder={builder} navigate={navigate} incoming={incoming?.owner === owner ? incoming.team : null}
             recovery={!!owner && recoveryOwner === owner} finishRecovery={() => setRecoveryOwner("")} />
         </PublishIntent.Provider>
-      </AccountScope.Provider>
+      </AccountScope.Provider>}
     </>
   );
 }
@@ -167,7 +170,9 @@ function Workspace({ user, owner, profile, initial, catalog, invalid, menuState,
   return (
     <>
       {profile && <main className="landing">
-        {configured && signedIn && <ProfileAccount key={user.id} user={user} recovery={recovery} finishRecovery={finishRecovery} />}
+        {configured && signedIn && <Suspense fallback={profilePreview}>
+          <ProfileAccount key={user.id} user={user} recovery={recovery} finishRecovery={finishRecovery} />
+        </Suspense>}
         <Suspense fallback={profilePreview}>
           {!configured ? customize :
             !signedIn ? <EmailForm /> :
@@ -224,7 +229,7 @@ function Workspace({ user, owner, profile, initial, catalog, invalid, menuState,
             </section>
           </div>
         </section>
-        {pickerOpen && (
+        {pickerOpen && <Suspense fallback={<p role="status">Opening picker…</p>}>
           <PokemonPickerModal
             list={dex.list}
             failed={dex.failed}
@@ -233,7 +238,7 @@ function Workspace({ user, owner, profile, initial, catalog, invalid, menuState,
             onClose={() => setPickerOpen(false)}
             onPick={pick}
           />
-        )}
+        </Suspense>}
       </main>
     </>
   );

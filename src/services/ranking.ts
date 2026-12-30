@@ -42,6 +42,10 @@ export async function myTeams(catalog: DexEntry[]) {
   return rows.map(row => ({ ...row, ...decode(row, catalog) }));
 }
 
+export function hasRankingPool() {
+  return rpc<boolean>("has_ranking_pool");
+}
+
 export async function nextMatch(catalog: DexEntry[], previous?: string) {
   const match = await rpc<Match | null>("next_matchup", { p_previous: previous ?? null });
   if (!match) return null;

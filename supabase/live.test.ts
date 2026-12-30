@@ -26,6 +26,7 @@ test("live ranking across registered and anonymous identities", async () => {
     for (const file of ["20261221000100_ranking", "20261221000200_live_ranking", "20261221000300_starter_teams"])
       await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/20261221000700_ranking_safety.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261221000900_ranking_availability.sql", "utf8"));
     await db.exec("set role anon");
     await expect(call("next_matchup")).rejects.toThrow(/permission denied/);
     await login(guest);
@@ -40,9 +41,11 @@ test("live ranking across registered and anonymous identities", async () => {
     await expect(publish("FIRST")).rejects.toThrow(/unique/);
     await login(bob);
     const b = await publish("Second");
+    expect(await call("has_ranking_pool")).toBe(false);
     expect(await call("next_matchup")).toBeNull();
     await expect(call("unpublish_team", a)).rejects.toThrow();
     await login(guest);
+    expect(await call("has_ranking_pool")).toBe(true);
     const match = await call("next_matchup");
     expect(match.pair.map((t: {id: string}) => t.id).sort()).toEqual([a,b].sort());
     expect(await call("next_matchup", match.id)).toBeNull();

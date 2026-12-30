@@ -9,7 +9,7 @@ import { Publish } from "./Publish";
 
 const { rpc, daily } = vi.hoisted(() => ({ rpc: vi.fn(), daily: vi.fn() }));
 vi.mock("../services/auth", () => ({
-  client: { rpc: (name: string, args: unknown) => name === "daily_vote_count" ? daily(args) : rpc(name, args) },
+  client: { rpc: (name: string, args: unknown) => name === "has_ranking_pool" ? Promise.resolve({ data: true }) : name === "daily_vote_count" ? daily(args) : rpc(name, args) },
 }));
 const dex = catalog.slice(0, 12).map(p => ({ ...p, imageUrl: "/local.png" }));
 const team = {

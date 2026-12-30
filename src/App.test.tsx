@@ -271,7 +271,7 @@ test("deletion selects the next saved team or the previous one at the end", asyn
   render(<App />);
   load("Blue");
   fireEvent.click(screen.getByRole("button", { name: "Customize trainer" }));
-  fireEvent.change(screen.getByRole("slider"), { target: { value: "75" } });
+  fireEvent.change(await screen.findByRole("slider"), { target: { value: "75" } });
   fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   chooseTeamAction("Delete Team");
   expect(screen.getByText("Blue")).toBeVisible();
@@ -510,7 +510,7 @@ test("resizes the avatar, saves it per team and resets without changing the form
   const slider = () => screen.getByRole("slider", { name: "Avatar size" });
   const width = () => parseFloat(screen.getByLabelText("Team portrait").style.getPropertyValue("--avatar-width"));
   fireEvent.click(toggle);
-  expect(slider()).toHaveValue("90");
+  expect(await screen.findByRole("slider", { name: "Avatar size" })).toHaveValue("90");
   expect(slider()).toHaveAttribute("max", "100");
   expect(slider()).toHaveAttribute("step", "1");
   fireEvent.change(slider(), { target: { value: "91" } });
@@ -546,6 +546,7 @@ test("custom trainer edits are staged, saved per team and reversible", async ({ 
   const portrait = within(screen.getByLabelText("Team portrait"));
   expect(portrait.getByLabelText("Shadow trainer")).toBeInTheDocument();
   click("Customize trainer");
+  await screen.findByRole("slider", { name: "Avatar size" });
   click("Custom");
   expect(document.querySelector('input[type="color"]')).toBeNull();
   fireEvent.change(screen.getByLabelText("Brightness"), { target: { value: "0" } });
@@ -554,6 +555,7 @@ test("custom trainer edits are staged, saved per team and reversible", async ({ 
   expect(portrait.getByLabelText("Shadow trainer")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Kanto" })).not.toHaveAttribute("aria-description");
   click("Customize trainer");
+  await screen.findByRole("slider", { name: "Avatar size" });
   click("Custom");
   click("Hat eyedropper");
   await vi.waitFor(() => expect(screen.getByLabelText("Brightness")).toHaveValue("67"));
@@ -578,6 +580,7 @@ test("custom trainer edits are staged, saved per team and reversible", async ({ 
     expect(sprite.querySelector(`path[fill="${color}"]`)).toBeInTheDocument();
   }
   click("Customize trainer");
+  await screen.findByRole("slider", { name: "Avatar size" });
   expect(screen.getByRole("combobox", { name: "Hairstyle" })).toHaveTextContent("Curls");
   click("Fit");
   expect(screen.getByRole("combobox", { name: "Shirt type" })).toHaveTextContent("Hoodie");
@@ -587,12 +590,13 @@ test("custom trainer edits are staged, saved per team and reversible", async ({ 
   expect(portrait.getByLabelText("Shadow trainer")).toBeInTheDocument();
 });
 
-test("named trainer presets survive a reload and can be applied to another team", () => {
+test("named trainer presets survive a reload and can be applied to another team", async () => {
   localStorage.setItem("pokemonTeams", JSON.stringify([saved, { ...saved, name: "Blue" }]));
   const { unmount } = render(<App />);
   const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
   load("Kanto");
   click("Customize trainer");
+  await screen.findByRole("slider", { name: "Avatar size" });
   expect(screen.getByRole("button", { name: "Shadow" })).toHaveAttribute("aria-pressed", "true");
   click("Custom");
   const hat = screen.getByRole("combobox", { name: "Hat" });
@@ -615,6 +619,7 @@ test("named trainer presets survive a reload and can be applied to another team"
   render(<App />);
   load("Blue");
   click("Customize trainer");
+  await screen.findByRole("slider", { name: "Avatar size" });
   click("Sunny");
   expect(screen.getByRole("slider", { name: "Avatar size" })).toHaveValue("78");
   click("Custom");
@@ -622,6 +627,7 @@ test("named trainer presets survive a reload and can be applied to another team"
   click("Apply");
   expect(screen.getByLabelText("Custom trainer")).toBeInTheDocument();
   click("Customize trainer");
+  await screen.findByRole("slider", { name: "Avatar size" });
   click("Presets");
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   click("Delete preset Sunny");

@@ -4,12 +4,15 @@ import { playHandheld } from "../services/handheldAudio";
 import { thumbnailUrl } from "../services/thumbnail";
 import type { DexEntry } from "../types";
 import { PublishedPortrait } from "./PublishedPortrait";
-import { nextMatch, reportTeam, vote } from "../services/ranking";
+import { hasRankingPool, nextMatch, reportTeam, vote } from "../services/ranking";
 import { backgrounds, type SharedTeam } from "../services/teamLink";
 
 async function fetchMatch(catalog: DexEntry[], previous?: string) {
   const next = await nextMatch(catalog, previous);
-  if (!next) return null;
+  if (!next) {
+    const enough = await hasRankingPool().catch(() => null);
+    return enough === false ? "short" as const : null;
+  }
   const urls = new Set(next.pair.flatMap(entry => [
     import.meta.env.BASE_URL + backgrounds[entry.scene].file,
     ...entry.team.flatMap(p => p ? [thumbnailUrl(p.id)] : []),
@@ -46,45 +49,52 @@ export function RankPlaceholder() {
   </div>;
 }
 
-type Match = Awaited<ReturnType<typeof nextMatch>>;
+type Match = Awaited<ReturnType<typeof fetchMatch>>;
+type Failure = "limited" | "offline";
+function failure(reason: { code?: string } | null): Failure {
+  return reason?.code === "PT429" ? "limited" : "offline";
+}
+const limitMessage = "Please wait a minute before trying again.";
 export function Rank({ catalog }: { catalog: DexEntry[] }) {
   const [lastVote, setLastVote] = useState<string>();
   const count = useDailyVotes(lastVote);
   const [match, setMatch] = useState<Match>();
   const [advancing, setAdvancing] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Failure>();
   const [request, setRequest] = useState<{ previous?: string }>({});
-  const upcoming = useRef<Promise<Match | undefined> | null>(null);
+  const upcoming = useRef<Promise<Match | Failure> | null>(null);
   useEffect(() => {
     let active = true;
-    const pending = upcoming.current ??= fetchMatch(catalog, request.previous).catch(() => undefined);
+    const pending = upcoming.current ??= fetchMatch(catalog, request.previous).catch(failure);
     pending.then(value => {
       if (!active) return;
       upcoming.current = null;
-      setFailed(value === undefined);
       setAdvancing(false);
-      if (value !== undefined) setMatch(value);
+      if (value === "offline" || value === "limited") setFailed(value);
+      else setMatch(value);
     });
     return () => { active = false; };
   }, [catalog, request]);
 
   function load(previous?: string) {
-    setFailed(false);
+    setFailed(undefined);
     setAdvancing(true);
     setRequest({ previous });
   }
-  if (!match && (failed || match === null) && !advancing) return <div className="build-intro">
-    {failed && <p role="alert">Could not load a matchup.</p>}
+  if ((!match || match === "short") && (failed || match !== undefined) && !advancing) return <div className="build-intro">
+    {failed ? <p role="alert">{failed === "limited" ? limitMessage : "Could not load a matchup. Check your connection."}</p> :
+      <h1>{match === "short" ? "More teams are needed to start ranking." :
+        request.previous && request.previous !== lastVote ? "No other matchups right now." : "You’re all caught up!"}</h1>}
     <DailyGoal count={count} />
     <button className="landing-button" onClick={() => load()}>Try again</button>
   </div>;
-  if (!match) return <RankPlaceholder />;
+  if (!match || match === "short") return <RankPlaceholder />;
   return <MatchView key={match.id} matchup={match.id} pair={match.pair} catalog={catalog} count={count} advancing={advancing} failed={failed}
     focusFirst={!!request.previous && request.previous !== match.id} advance={() => load(match.id)}
     submit={async side => {
       const result = await vote(match, side);
       setLastVote(match.id);
-      upcoming.current = fetchMatch(catalog, match.id).catch(() => undefined);
+      upcoming.current = fetchMatch(catalog, match.id).catch(failure);
       return result;
     }} />;
 }
@@ -92,7 +102,7 @@ export function Rank({ catalog }: { catalog: DexEntry[] }) {
 type Result = { left: number; total: number };
 function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirst, submit, advance }: {
   matchup: string; pair: (SharedTeam & { id: string })[]; catalog: DexEntry[]; count: number | null | undefined; focusFirst: boolean;
-  advancing: boolean; failed: boolean;
+  advancing: boolean; failed?: Failure;
   submit: (side: number) => Promise<Result>; advance: () => void;
 }) {
   const [result, setResult] = useState<(Result & { side: number })>();
@@ -108,7 +118,7 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
       setReportError("Could not send the report. Please try again later.");
     }
   }
-  const [voteFailed, setVoteFailed] = useState(false);
+  const [voteFailed, setVoteFailed] = useState<Failure | "expired">();
   const [busy, setBusy] = useState(false);
   const action = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLButtonElement>(null);
@@ -121,13 +131,15 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
 
   async function choose(side: number) {
     if (advancing || busy || result) return;
-    setVoteFailed(false);
+    setVoteFailed(undefined);
     setBusy(true);
     playHandheld("vote");
     try {
       setResult({ ...await submit(side), side });
-    } catch {
-      setVoteFailed(true);
+    } catch (error) {
+      const reason = error as { message?: string; code?: string } | null;
+      setVoteFailed(reason?.message === "Matchup unavailable" || reason?.code === "23505" ?
+        "expired" : failure(reason));
     } finally {
       setBusy(false);
     }
@@ -155,7 +167,7 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
           {choice !== null && <div className="rank-meter"><i style={{ width: percent + "%" }} /></div>}
           <button type="button" aria-label={"Vote for " + entry.name}
             aria-description={entry.team.map(p => p?.name).join(", ")}
-            ref={side === 0 ? first : undefined} disabled={choice !== null || busy || advancing}
+            ref={side === 0 ? first : undefined} disabled={choice !== null || busy || advancing || voteFailed === "expired"}
             onClick={() => choose(side)} />
         </div>;
       })}
@@ -163,11 +175,14 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
     </div>
     <div className="rank-footer">
       {reportError && <p role="alert">{reportError}</p>}
-      {failed && <p role="alert">Could not load the next matchup. Try again.</p>}
-      {voteFailed && !advancing && !failed && <p role="alert">Vote could not be confirmed. Retry or skip this matchup.</p>}
+      {failed && <p role="alert">{failed === "limited" ? limitMessage : "Could not load the next matchup. Try again."}</p>}
+      {voteFailed && !advancing && !failed && <p role="alert">
+        {voteFailed === "expired" ? "This matchup expired or is no longer available." :
+          voteFailed === "limited" ? limitMessage : "Vote could not be confirmed. Retry or skip this matchup."}
+      </p>}
       <button type="button" className={choice === null ? "rank-skip" : "landing-button"} ref={action}
         disabled={busy || advancing} onClick={advance}>
-        {choice === null ? "Skip" : "Next matchup"}
+        {choice === null && voteFailed !== "expired" ? "Skip" : "Next matchup"}
       </button>
     </div>
   </>;

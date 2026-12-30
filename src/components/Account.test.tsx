@@ -81,7 +81,7 @@ test("email registration waits for confirmation and password sign-in opens Profi
   const nav = within(screen.getByRole("navigation"));
   expect(nav.getAllByRole("button").map(button => button.textContent)).toEqual(["Rank", "Customize", "Profile"]);
   expect(nav.getByText("Profile")).toHaveAttribute("aria-current", "page");
-  expect(screen.getByRole("heading", { name: "My profile" })).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "My profile" })).toBeVisible();
   expect(screen.queryByText(/trainer@example.com/)).toBeNull();
   expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "trainer@example.com", password: "test-password" });
 });
@@ -151,7 +151,7 @@ test("an existing registered session can sign out from Profile and see the email
   expect(screen.queryByText("Sign out")).toBeNull();
   fireEvent.click(screen.getByText("Profile"));
   expect(await screen.findByText("My published teams")).toBeVisible();
-  const signOut = within(screen.getByRole("main")).getByRole("button", { name: "Sign out" });
+  const signOut = await within(screen.getByRole("main")).findByRole("button", { name: "Sign out" });
   expect(screen.getByRole("heading", { name: "Avery" })).toBeVisible();
   expect(screen.queryByText(/trainer@example.com/)).toBeNull();
   fireEvent.click(signOut);
@@ -200,7 +200,7 @@ test("account deletion requires confirmation and successful password verificatio
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
   render(<App />);
   fireEvent.click(screen.getByText("Profile"));
-  fireEvent.click(screen.getByText("Delete account"));
+  fireEvent.click(await screen.findByText("Delete account"));
   fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "password" } });
   const submit = screen.getByText("Delete permanently");
   fireEvent.click(submit);

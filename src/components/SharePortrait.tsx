@@ -26,6 +26,8 @@ function ShareDialog({ snapshot, renderFile, close }: {
   const input = useRef<HTMLInputElement>(null);
   const [url] = useState(() => teamLink(snapshot));
   const [file, setFile] = useState<File>();
+  const [slow, setSlow] = useState(false);
+  const [graphicFailed, setGraphicFailed] = useState(false);
   const [feedback, setFeedback] = useState("");
   const prepare = useRef(renderFile);
   const pending = useRef<Promise<File> | null>(null);
@@ -34,7 +36,9 @@ function ShareDialog({ snapshot, renderFile, close }: {
     dialog.current?.showModal();
     // Prepare before the next click so native sharing still has user activation.
     pending.current ??= prepare.current();
-    pending.current.then(setFile, () => setFile(undefined));
+    const timer = window.setTimeout(() => setSlow(true), 700);
+    pending.current.then(setFile, () => setGraphicFailed(true)).finally(() => clearTimeout(timer));
+    return () => clearTimeout(timer);
   }, []);
 
   async function copyLink() {
@@ -88,6 +92,8 @@ function ShareDialog({ snapshot, renderFile, close }: {
           <button type="button" onClick={() => downloadPortrait(file)}>Download PNG</button>
         </div>
       </>}
+      {slow && !graphicFailed && !file && <p role="status">Preparing graphic…</p>}
+      {graphicFailed && <p role="alert">The graphic could not load. You can still share the team link.</p>}
       {feedback && <p role="status">{feedback}</p>}
     </dialog>
   );
