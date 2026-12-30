@@ -13,6 +13,7 @@ import type { Trainer } from "../services/trainer";
 const Publish = lazy(() => import("./Publish").then(module => ({ default: module.Publish })));
 
 interface Props extends MenuControls {
+  locked: boolean;
   signedIn: boolean;
   onPublished: () => void;
   scene: number;
@@ -29,7 +30,7 @@ interface Props extends MenuControls {
   onStart: () => void;
 }
 
-export function TeamPanel({ signedIn, onPublished, scene, onChangeBackground, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
+export function TeamPanel({ locked, signedIn, onPublished, scene, onChangeBackground, menuState, setMenuState, team, catalog, onMove, menu, onStart, formation, onFormation, avatarSize, trainer, onAvatar }: Props) {
   const avatarWidth = 0.14 * avatarSize / 100;
   const background = backgrounds[scene];
   const portrait = useRef<HTMLDivElement>(null);
@@ -54,10 +55,10 @@ export function TeamPanel({ signedIn, onPublished, scene, onChangeBackground, me
         </div>
       </div>
       <TeamPortrait portrait={portrait} team={team} catalog={catalog} formation={formation} trainer={trainer}
-        avatarWidth={avatarWidth} scene={scene} onMove={onMove} onStart={onStart} />
+        avatarWidth={avatarWidth} scene={scene} locked={locked} onMove={onMove} onStart={onStart} />
       <div className="portrait-tools">
-        {hasMembers && <FormationCarousel formation={formation} onSelect={onFormation} />}
-        <div className="portrait-controls">
+        {hasMembers && <FormationCarousel formation={formation} onSelect={onFormation} disabled={locked} />}
+        <fieldset className="portrait-controls" disabled={locked}>
           <button className="change-background" aria-label="Change background" title="Change background"
             onClick={onChangeBackground}>
             <img alt="" src={import.meta.env.BASE_URL + background.file} />
@@ -65,7 +66,7 @@ export function TeamPanel({ signedIn, onPublished, scene, onChangeBackground, me
             <span aria-hidden="true">&#x21bb;</span>
           </button>
           <AvatarEditor size={avatarSize} trainer={trainer} onApply={onAvatar} />
-        </div>
+        </fieldset>
       </div>
       {hasMembers && (
         <div className="portrait-actions">

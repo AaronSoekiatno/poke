@@ -58,6 +58,35 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 
+test("locking keeps the portrait still and shareable until unlocked or another team is loaded", async () => {
+  const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png", position: { x: 15, y: 25 } };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => [{ ...member, generation: 1, types: ["electric"] }]
+  }));
+  const raw = JSON.stringify([{ ...saved, team: [member, null, null, null, null, null] }, { ...saved, name: "Blue" }]);
+  localStorage.setItem("pokemonTeams", raw);
+  render(<App />);
+  load("Kanto");
+  await screen.findByText("electric");
+  fireEvent.click(screen.getByLabelText("Lock team"));
+  const portrait = screen.getByLabelText("Team portrait");
+  expect(screen.queryByLabelText("Move Pikachu")).toBeNull();
+  expect(within(portrait).getByAltText("Pikachu").parentElement).toHaveStyle({ left: "15%", top: "25%" });
+  expect(screen.getByLabelText("Change background")).toBeDisabled();
+  expect(screen.getByLabelText("Customize trainer")).toBeDisabled();
+  expect(screen.getByLabelText("Slot 1, Pikachu")).toBeDisabled();
+  expect(screen.getByText("Remove")).toBeDisabled();
+  expect(screen.getByText("Saved")).toBeDisabled();
+  expect(screen.getByText("Share")).toBeEnabled();
+  expect(localStorage.getItem("pokemonTeams")).toBe(raw);
+  fireEvent.click(screen.getByLabelText("Unlock team"));
+  expect(screen.getByLabelText("Move Pikachu")).toHaveStyle({ left: "15%", top: "25%" });
+  expect(screen.getByLabelText("Change background")).toBeEnabled();
+  fireEvent.click(screen.getByLabelText("Lock team"));
+  load("Blue");
+  expect(screen.getByLabelText("Slot 1, empty")).toBeEnabled();
+});
+
 test("saves the selected background per team and restores it after a reload", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
     ok: true, json: async () => [{ id: 25, name: "pikachu", generation: 1, types: ["electric"] }]

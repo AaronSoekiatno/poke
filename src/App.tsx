@@ -152,6 +152,7 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
           <div className="dex">
             <section className="panel">
               <TeamPanel signedIn={signedIn} onPublished={() => navigate("profile")} team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
+                locked={lineup.locked}
                 scene={lineup.scene} onChangeBackground={lineup.cycleBackground}
                 menuState={menuState} setMenuState={setMenuState}
                 formation={lineup.formation} onFormation={lineup.selectFormation}
@@ -166,14 +167,17 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
                 <h2>Pokédex</h2>
               </header>
               <div className="reader-body">
-                <PokedexScreen team={lineup.team} catalog={dex.list} activeSlot={activeSlot} onSlot={openPicker} />
-                <PokedexControls
-                  activeSlot={activeSlot}
-                  occupied={!!lineup.team[activeSlot]}
-                  onSlot={setActiveSlot}
-                  onChoose={() => openPicker(activeSlot)}
-                  onRemove={() => lineup.place(null, activeSlot)}
-                />
+                <PokedexScreen team={lineup.team} catalog={dex.list} activeSlot={activeSlot} onSlot={openPicker}
+                  locked={lineup.locked} onToggleLock={() => lineup.setLocked(!lineup.locked)} />
+                <fieldset disabled={lineup.locked}>
+                  <PokedexControls
+                    activeSlot={activeSlot}
+                    occupied={!!lineup.team[activeSlot]}
+                    onSlot={setActiveSlot}
+                    onChoose={() => openPicker(activeSlot)}
+                    onRemove={() => lineup.place(null, activeSlot)}
+                  />
+                </fieldset>
               </div>
             </section>
           </div>

@@ -1,18 +1,19 @@
 ﻿import { names, shuffle, smart, type Formation } from "../services/formations";
 
 interface Props {
+  disabled: boolean;
   formation: Formation | null;
   onSelect: (next: Formation) => void;
 }
 
-export function FormationCarousel({ formation, onSelect }: Props) {
+export function FormationCarousel({ formation, onSelect, disabled }: Props) {
   const current = formation ? names.indexOf(formation.name) : -1;
   function select(index: number) {
     onSelect({ name: names[(index + names.length) % names.length], variant: 0 });
   }
 
   return (
-    <div className="formations" role="group" aria-label="Team formations">
+    <fieldset className="formations" disabled={disabled} aria-label="Team formations">
       <button type="button" aria-label="Previous formation" onClick={() => select(current < 0 ? -1 : current - 1)}>‹</button>
       <div className="formation-display">
         <span aria-live="polite" aria-atomic="true">{formation?.name ?? "Custom"}</span>
@@ -31,6 +32,6 @@ export function FormationCarousel({ formation, onSelect }: Props) {
           <path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 3-2h3m-3-3 3 3-3 3"/>
         </svg>
       </button>
-    </div>
+    </fieldset>
   );
 }

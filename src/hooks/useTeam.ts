@@ -22,6 +22,7 @@ export function useTeam(link?: SharedTeam) {
   });
   const [shared, setShared] = useState(!!link);
   const [dirty, setDirty] = useState(!!draft);
+  const [locked, setLocked] = useState(false);
   const isSaved = savedTeams.some(saved => saved.name === selectedName);
   const [storageError, setStorageError] = useState("");
   const [draftFailed, setDraftFailed] = useState(false);
@@ -98,6 +99,7 @@ export function useTeam(link?: SharedTeam) {
   }
 
   function displayTeam(selected?: SavedTeam) {
+    setLocked(false);
     setShared(false);
     // Keep the first occurrence in older saves that allowed duplicates.
     const seen = new Set<number>();
@@ -180,6 +182,7 @@ export function useTeam(link?: SharedTeam) {
   }
 
   return {
+    locked, setLocked,
     scene, cycleBackground,
     team, teamIds, place, move, formation, selectFormation, avatarSize, trainer, applyAvatar, shared, discardDraft,
     storageError: storageError || (draftFailed ? "Could not update your draft. Check your browser storage." : ""),

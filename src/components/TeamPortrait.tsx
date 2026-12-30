@@ -67,11 +67,12 @@ interface PortraitProps {
   trainer?: Trainer;
   avatarWidth: number;
   scene: number;
+  locked?: boolean;
   onMove?: (team: Team) => void;
   onStart?: () => void;
 }
 
-export function TeamPortrait({ portrait, team, catalog, formation, trainer, avatarWidth, scene, onMove, onStart }: PortraitProps) {
+export function TeamPortrait({ portrait, team, catalog, formation, trainer, avatarWidth, scene, locked, onMove, onStart }: PortraitProps) {
   const background = backgrounds[scene];
   const [fieldSize, setFieldSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
@@ -86,10 +87,13 @@ export function TeamPortrait({ portrait, team, catalog, formation, trainer, avat
     return () => observer.disconnect();
   }, []);
   const drag = useRef<{ id: number; start: Position; origin: Position } | null>(null);
+  useLayoutEffect(() => {
+    if (locked) drag.current = null;
+  }, [locked]);
   const layout = arrange(team, catalog, formation, fieldSize, avatarWidth);
 
   return (
-    <div ref={portrait} className="portrait" data-preset={!!formation} role="group" aria-label="Team portrait"
+    <div ref={portrait} className="portrait" data-preset={!!formation && !locked} role="group" aria-label="Team portrait"
       style={{ backgroundImage: `url("${import.meta.env.BASE_URL}${background.file}")`,
         ["--avatar-width" as string]: avatarWidth * 100 + "%" }}>
       <TrainerSprite trainer={trainer} />
@@ -109,9 +113,10 @@ export function TeamPortrait({ portrait, team, catalog, formation, trainer, avat
           width: width + "%", left: x + "%", top: y + "%",
           transform: `translate(-${x}%, -${y}%)`,
         };
-        if (!onMove) return (
+        if (!onMove || locked) return (
           <span className="member" key={pokemon.id} data-airborne={airborne} style={style}>
-            <span className="rank-sprite" data-thumbnail={pokemon.id} style={thumbnail(pokemon.id)} />
+            {locked ? <img src={pokemon.imageUrl} alt={pokemon.name} draggable={false} /> :
+              <span className="rank-sprite" data-thumbnail={pokemon.id} style={thumbnail(pokemon.id)} />}
           </span>
         );
         const move = (next: Position) => onMove(team.map((member, slot) => {
