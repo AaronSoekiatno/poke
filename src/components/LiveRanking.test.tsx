@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import catalog from "../../public/pokemon.json";
-import { teamData, teamLink } from "../services/teamLink";
+import { teamData } from "../services/teamLink";
 import { starter } from "../services/trainer";
 import { Rank } from "./Rank";
 import { Profile } from "./Profile";
@@ -26,7 +26,7 @@ test("publishing requires six members and sends the portrait without image URLs"
   const done = vi.fn();
   const view = render(<Publish signedIn={false} snapshot={team} onPublished={done} />);
   fireEvent.click(screen.getByText("Publish team"));
-  expect(screen.getByRole("dialog", { name: "Sign in to publish" })).toBeVisible();
+  expect(screen.getByRole("dialog", { name: "Create account" })).toHaveTextContent("Publish this team");
   fireEvent.click(screen.getByLabelText("Close sign-in"));
   expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(screen.getByText("Publish team"));
@@ -100,31 +100,16 @@ test("a progress error leaves voting available and a later refresh restores toda
   expect(await screen.findByText("3 / 20")).toBeVisible();
 });
 
-test("Share opens the selected published team's dialog and falls back to manual copying", async () => {
+test("published portraits offer no editable team link", async () => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   const stats = { global_rank: 1, total: 2, wins: 1, losses: 0 };
   rpc.mockReset().mockResolvedValue({ data: [first, second].map(row => ({ ...row, ...stats })) });
-  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("denied"));
-  const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-  try {
-    render(<Profile catalog={dex} customize={vi.fn()} />);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Share" }))[1]);
-    expect(screen.getByRole("dialog", { name: "Share your team" })).toBeVisible();
-    const link = teamLink({ ...team, name: "Second", team: dex.slice(6) });
-    const input = screen.getByLabelText<HTMLInputElement>("Team link");
-    expect(input).toHaveValue(link);
-    const copy = screen.getByText("Copy team link");
-    fireEvent.click(copy);
-    expect(await screen.findByText("Link copied.")).toBeVisible();
-    expect(writeText).toHaveBeenCalledWith(link);
-    fireEvent.click(copy);
-    expect(await screen.findByText("Copy the selected link manually.")).toBeVisible();
-    expect(input.selectionEnd! - input.selectionStart!).toBe(link.length);
-  } finally {
-    if (original) Object.defineProperty(navigator, "clipboard", original);
-    else Reflect.deleteProperty(navigator, "clipboard");
-  }
+  render(<Profile catalog={dex} customize={vi.fn()} />);
+  fireEvent.click((await screen.findAllByRole("button", { name: "Share" }))[1]);
+  const dialog = screen.getByRole("dialog", { name: "Share your team" });
+  expect(dialog).toBeVisible();
+  expect(dialog.querySelector("input")).toBeNull();
+  expect(dialog).not.toHaveTextContent(/link/i);
 });
 
 test("profile shows the published snapshot, checks confirmation and refreshes after unpublishing", async () => {

@@ -5,12 +5,32 @@ import { useTeam } from "./useTeam";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("../services/auth", () => ({ client: { rpc } }));
 
+test("guests can edit and recover drafts without creating or overwriting named teams", () => {
+  localStorage.clear();
+  rpc.mockClear();
+  const original = JSON.stringify([{ name: "Legacy", team: Array(6).fill(null) }]);
+  localStorage.setItem("pokemonTeams", original);
+  const view = renderHook(() => useTeam());
+  act(() => view.result.current.menu.loadTeam("Legacy"));
+  act(() => { view.result.current.cycleBackground(); });
+  expect(view.result.current.menu.requiresAccount).toBe(true);
+  expect(view.result.current.menu.saveTeam()).toBe(false);
+  act(() => { view.result.current.menu.renameTeam("Draft"); });
+  expect(view.result.current.menu.saveTeam("Draft")).toBe(false);
+  expect(localStorage.getItem("pokemonTeams")).toBe(original);
+  expect(rpc).not.toHaveBeenCalled();
+  view.unmount();
+  const restored = renderHook(() => useTeam());
+  expect(restored.result.current.scene).toBe(1);
+  expect(restored.result.current.menu).toMatchObject({ selectedName: "Draft", dirty: true, isSaved: false });
+});
+
 test("cloud saves and drafts follow the account, guest saves require explicit import", async () => {
   localStorage.clear();
   const guest = { name: "Guest", team: Array(6).fill(null) };
   localStorage.setItem("pokemonTeams", JSON.stringify([guest]));
   rpc.mockResolvedValueOnce({ data: [] });
-  const a = renderHook(() => useTeam(undefined, "a"));
+  const a = renderHook(() => useTeam("a"));
   await waitFor(() => expect(a.result.current.loading).toBe(false));
   expect(a.result.current.menu.savedTeams).toEqual([]);
   act(() => a.result.current.menu.importGuest(guest));
@@ -22,13 +42,13 @@ test("cloud saves and drafts follow the account, guest saves require explicit im
   act(() => a.result.current.cycleBackground());
   a.unmount();
   rpc.mockResolvedValueOnce({ data: [] });
-  const b = renderHook(() => useTeam(undefined, "b"));
+  const b = renderHook(() => useTeam("b"));
   await waitFor(() => expect(b.result.current.loading).toBe(false));
   expect(b.result.current.menu.savedTeams).toEqual([]);
   expect(b.result.current.scene).toBe(0);
   b.unmount();
   rpc.mockResolvedValueOnce({ data: [record] });
-  const restored = renderHook(() => useTeam(undefined, "a"));
+  const restored = renderHook(() => useTeam("a"));
   await waitFor(() => expect(restored.result.current.loading).toBe(false));
   expect(restored.result.current.scene).toBe(1);
   expect(restored.result.current.menu.isSaved).toBe(true);

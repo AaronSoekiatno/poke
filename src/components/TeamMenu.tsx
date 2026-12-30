@@ -28,11 +28,12 @@ export interface MenuControls {
   setMenuState: (state: MenuState) => void;
 }
 
-export function TeamMenu({ owner, importGuest, menuState, setMenuState, selectedName, savedTeams, dirty, isSaved, nameError,
-  newTeam, renameTeam, saveTeam, loadTeam, deleteTeam }: TeamMenuProps & MenuControls) {
+export function TeamMenu({ owner, loading, importGuest, requestSave, menuState, setMenuState, selectedName, savedTeams, dirty, isSaved, nameError,
+  newTeam, renameTeam, saveTeam, loadTeam, deleteTeam }: TeamMenuProps & MenuControls & { requestSave?: () => void }) {
   const open = menuState === "open";
   const editing = open ? null : menuState;
-  const [teamName, setTeamName] = useState("");
+  const [teamName, setTeamName] = useState(menuState === "save" ? selectedName : "");
+  const imports = open && owner ? readLibrary().teams : [];
   const [error, setError] = useState("");
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -40,6 +41,8 @@ export function TeamMenu({ owner, importGuest, menuState, setMenuState, selected
   const restoreFocus = useRef(false);
 
   useLayoutEffect(() => {
+    // The builder is inert until the account's saved names are available.
+    if (loading) return;
     if (open) {
       trigger.current?.focus();
     } else if (editing) {
@@ -49,7 +52,7 @@ export function TeamMenu({ owner, importGuest, menuState, setMenuState, selected
       trigger.current?.focus();
       restoreFocus.current = false;
     }
-  }, [editing, open]);
+  }, [editing, open, loading]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -120,13 +123,14 @@ export function TeamMenu({ owner, importGuest, menuState, setMenuState, selected
       {open && (
         <div className="team-options">
           <button onClick={() => edit("rename")}><Icon name="rename" />Rename Team</button>
-          <button onClick={() => {
-            if (!selectedName) edit("save");
+          <button aria-haspopup={requestSave ? "dialog" : undefined} onClick={() => {
+            if (requestSave) { close(); requestSave(); }
+            else if (!selectedName) edit("save");
             else closeOnSuccess(saveTeam());
           }}><Icon name="save" />Save Team</button>
           <button onClick={() => { newTeam(); close(); }}><Icon name="add" />New Team</button>
-          <h2>{owner ? "Cloud saves" : "Saved teams"}</h2>
-          <div className="saved-list">
+          {savedTeams.length > 0 && <h2>{owner ? "Cloud saves" : "Saved teams"}</h2>}
+          {savedTeams.length > 0 && <div className="saved-list">
             {savedTeams.map(({ name }) => (
               <button key={name} aria-current={name === selectedName}
                 onClick={() => { loadTeam(name); close(); }}>
@@ -134,11 +138,11 @@ export function TeamMenu({ owner, importGuest, menuState, setMenuState, selected
                 {name}
               </button>
             ))}
-          </div>
-          {owner && <details>
+          </div>}
+          {imports.length > 0 && <details>
             <summary>Import from this browser</summary>
             <p>Open a guest team, then save it to your account.</p>
-            {readLibrary().teams.map(team => <button key={team.name} onClick={() => {
+            {imports.map(team => <button key={team.name} onClick={() => {
               importGuest(team);
               close();
             }}>{team.name}</button>)}

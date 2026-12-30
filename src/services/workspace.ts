@@ -2,4 +2,6 @@ import { createContext } from "react";
 import type { SharedTeam } from "./teamLink";
 
 export const AccountScope = createContext("");
-export const PublishIntent = createContext<{ current: SharedTeam | null }>({ current: null });
+export type TeamAction = "publish" | "save" | "share";
+export type TeamIntent = { action: TeamAction; snapshot: SharedTeam };
+export const PendingTeam = createContext<{ current: TeamIntent | null }>({ current: null });

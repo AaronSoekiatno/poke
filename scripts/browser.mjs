@@ -8,6 +8,7 @@ import { build } from "vite";
 const origin = "http://127.0.0.1:4174";
 const fakeAuth = `
   let session = null;
+  let library = [];
   let notify;
   window.counts = [];
   export const client = {
@@ -21,12 +22,17 @@ const fakeAuth = `
     },
     async rpc(method, args) {
       if (method === "count_client_error") window.counts.push(args);
+      if (method === "change_save") {
+        if (session?.user.id !== "member" || args.p_owner !== "member") throw Error("Account required");
+        library = [{ ...args.p_data, version: 1, revision: 1, id: "saved" }];
+        return { data: library };
+      }
       const rows = ["Alpha","Beta"].map((name,index) => ({
         id: name, wins: 2, losses: 1, global_rank: 1, total: 2,
         snapshot: { data: [1,name,[[1],[2],[3],[4],[5],[6]],0,0,90,index,true] }
       }));
       return {data: {
-        saved_library: [], my_ranked_teams: rows, next_matchup: null,
+        saved_library: library, my_ranked_teams: rows, next_matchup: null,
         daily_vote_count: 0, has_ranking_pool: true,
       }[method]};
     },
@@ -62,7 +68,7 @@ try {
   const artwork = await readFile("public/pikachu.png");
   await context.route("**/*", async route => {
     const url = new URL(route.request().url());
-    if (url.hostname === "raw.githubusercontent.com") return route.fulfill({
+    if (url.hostname === "raw.githubusercontent.com" || url.href === origin + "/pikachu.png") return route.fulfill({
       body: artwork, contentType: "image/png", headers: { "access-control-allow-origin": "*" },
     });
     if (url.origin !== origin) return route.abort();
@@ -78,17 +84,76 @@ try {
   const teamUrl = name => origin + "/#team=" + Buffer.from(JSON.stringify([
     1, name, [[1],[2],[3],[4],[5],[6]], 0, 0, 90, 1, true,
   ])).toString("base64url");
-  for (const [page,name] of [[a,"Alpha"],[b,"Beta"]]) {
+  const openDraft = async (page, name) => {
     await page.goto(teamUrl(name));
+    await page.locator(".shared-view .member").first().waitFor();
+    assert.equal(await page.locator(".shared-view button").count(),0);
+    await page.evaluate(name => {
+      localStorage.setItem("pokemonDraft.v1",JSON.stringify({source:"",name,scene:1,avatarSize:90,
+        formation:{name:"Smart",variant:0},team:["Bulbasaur","Ivysaur","Venusaur","Charmander","Charmeleon","Charizard"]
+          .map((name,i) => ({id:i+1,name,imageUrl:"/pikachu.png"}))}));
+    }, name);
+    await page.goto(origin);
+    await page.reload();
     await button(page, "Save team").waitFor();
-  }
-  await Promise.all([a,b].map(async page => {
-    await button(page, "Save team").click();
-    await button(page, "Saved").waitFor();
-  }));
-  assert.deepEqual(await a.evaluate(() => JSON.parse(localStorage.pokemonTeams).map(t => t.name).sort()), ["Alpha","Beta"]);
+  };
+  await openDraft(a,"Alpha");
+  await openDraft(b,"Beta");
+  const signIn = async page => {
+    await button(page,"Already have an account? Sign in").click();
+    await page.getByLabel("Email").fill("sample@example.com");
+    await page.getByLabel("Password").fill("test-password");
+    await button(page,"Sign in").click();
+  };
+  const signup = page => page.getByRole("dialog", {name:"Create account"});
+  await button(b,"Save team").click();
+  await signup(b).getByText(/Save this team privately/).waitFor();
+  await b.keyboard.press("Escape");
+  await b.locator(".save-menu h2 button").click();
+  await button(b,"Save Team").click();
+  await signup(b).waitFor();
+  assert.equal(await b.evaluate(() => localStorage.getItem("pokemonTeams")),null);
+  await b.getByLabel("Email").fill("sample@example.com");
+  await b.getByLabel("Password").fill("test-password");
+  await button(b,"Create account").click();
+  await b.locator(".team-editor input:focus").waitFor();
+  assert.equal(await b.getByLabel("Team name",{exact:true}).inputValue(),"Beta");
+  await button(b,"Save Team").click();
+  await button(b,"Saved").waitFor();
+  await b.locator(".save-menu h2 button").click();
+  await b.getByText("Cloud saves").waitFor();
+  await b.locator(".saved-list").getByText("Beta").waitFor();
+  assert.equal(await b.evaluate(() => localStorage.getItem("pokemonTeams")),null);
+  // Simulate a team created locally before account-only saves.
+  await b.evaluate(() => {
+    const team = ["Bulbasaur","Ivysaur","Venusaur","Charmander","Charmeleon","Charizard"]
+      .map((name,i) => ({ id:i+1, name, imageUrl:"/pikachu.png" }));
+    localStorage.pokemonTeams = JSON.stringify([{ name:"Beta", team }]);
+  });
+  console.log("Both save buttons require an account and resume the selected team");
+  await b.goto("about:blank");
+  await openDraft(b,"Gamma");
+  await a.bringToFront();
+  await a.evaluate(() => {
+    Object.defineProperty(navigator,"clipboard",{value:{write:async items => { if (!items[0].types.includes("image/png")) throw Error("Expected PNG"); window.copies = (window.copies || 0) + 1; }}});
+  });
+  await button(a,"Share").click();
+  await button(a,"Close").click();
+  await button(a,"Share").click();
+  await button(a,"Copy").click();
+  await a.getByText("Graphic copied.").waitFor();
+  await button(a,"Copy").click();
+  await signup(a).getByText(/used your free share/).waitFor();
+  assert.equal(await a.evaluate(() => window.copies),1);
+  await a.keyboard.press("Escape");
+  await button(b,"Share").click();
+  await signup(b).waitFor();
+  await signIn(b);
+  const [resumed] = await Promise.all([b.waitForEvent("download"),button(b,"Download Desktop wallpaper").click()]);
+  assert.equal(resumed.suggestedFilename(),"Gamma.png");
+  await button(b,"Close").click();
   await b.close();
-  console.log("Concurrent guest saves retained both teams");
+  console.log("One guest share across tabs, then sign-up and share resumption");
   for (const width of [320, 390, 1280]) {
     await a.setViewportSize({width,height:844});
     await button(a,"Lock team").click();
@@ -106,9 +171,8 @@ try {
   await a.keyboard.press("Escape");
   console.log("Responsive lock, avatar editor and picker passed");
   await button(a,"Publish team").click();
-  await a.getByLabel("Email").fill("sample@example.com");
-  await a.getByLabel("Password").fill("test-password");
-  await button(a,"Sign in").click();
+  await signup(a).getByText(/Publish this team/).waitFor();
+  await signIn(a);
   const name = a.getByLabel("Public team name");
   assert.equal(await name.inputValue(),"Alpha");
   await a.locator(".save-menu h2 button").click();
@@ -121,10 +185,17 @@ try {
   await button(a,"Profile").click();
   await a.getByText("My published teams").waitFor();
   assert.equal(await a.getByText("sample@example.com").count(),0);
+  await a.evaluate(() => {
+    navigator.canShare = data => !!data.files;
+    navigator.share = async data => {
+      window.sharedImage = [Object.keys(data), data.files[0].name, data.files[0].type];
+    };
+  });
   await button(a,"Share").nth(1).click();
-  const url = await a.getByLabel("Team link").inputValue();
-  assert.equal(JSON.parse(Buffer.from(url.split("#team=")[1],"base64url"))[1],"Beta");
-  const [download] = await Promise.all([a.waitForEvent("download"),button(a,"Download PNG").click()]);
+  await a.getByRole("dialog").getByRole("button", {name:"Share",exact:true}).click();
+  assert.deepEqual(await a.evaluate(() => window.sharedImage),[["files"],"Beta.png","image/png"]);
+  assert.equal(await a.getByLabel("Team link").count(),0);
+  const [download] = await Promise.all([a.waitForEvent("download"),button(a,"Download Desktop wallpaper").click()]);
   assert.equal(download.suggestedFilename(),"Beta.png");
   assert.equal((await readFile(await download.path())).readUInt32BE(16),1400);
   await button(a,"Close").click();

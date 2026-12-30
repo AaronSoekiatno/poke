@@ -92,8 +92,8 @@
 .publish-box { width: 100%; padding: 14px; background: white; border-radius: 12px; }
 .publish-box form, .published-grid footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .publish-box p { width: 100%; }
-html:has(.publish-login[open]) { overflow: hidden; }
-.publish-login {
+html:has(.team-login[open]) { overflow: hidden; }
+.team-login {
   width: min(410px, 92vw);
   max-height: 90dvh;
   margin: auto;
@@ -103,8 +103,8 @@ html:has(.publish-login[open]) { overflow: hidden; }
   color: var(--ink);
   box-shadow: 0 4px var(--ink);
 }
-.publish-login::backdrop { background: #101826ad; }
-.publish-login h2 { padding-right: 34px; }
+.team-login::backdrop { background: #101826ad; }
+.team-login h2 { padding-right: 34px; }
 .login-close {
   position: absolute;
   right: 10px;

@@ -1,6 +1,6 @@
 # Pokédex
 
-Browse 1,025 Pokémon across nine generations, filter by type or region, and save six-member teams in your browser.
+Browse 1,025 Pokémon across nine generations, filter by type or region, and build six-member teams.
 
 Use Node.js 22.13+ on the 22.x line or Node.js 24. Run `npm ci` to install dependencies, then `npm start` to serve the app at [localhost:3000](http://localhost:3000).
 
@@ -15,7 +15,7 @@ The sheets ship with the app. To refresh the artwork, change the version directo
 
 ## Team ranking and Supabase
 
-**Rank** uses live Supabase matchups and votes. Opening Rank starts an anonymous voting session if needed. Building, saving and sharing teams work without Supabase.
+**Rank** uses live Supabase matchups and votes. Opening Rank starts an anonymous voting session if needed. Standalone builds without Supabase keep browser-only saves and unrestricted image sharing because accounts are unavailable.
 
 To enable the live pool, follow these steps.
 
@@ -36,7 +36,7 @@ The daily goal is 20 votes. The bar counts saved votes since midnight in the bro
 
 Rank requires at least two active teams outside the voter's account. Each pair accepts one vote per identity, independent of display order. Skipping leaves the pair eligible later. Underexposed teams receive extra chances to appear. Matchups expire after 15 minutes. Percentages use votes for that specific pair. Global ranks include all published teams, with equal ratings sharing a rank. Elo starts at 1,000 and uses K = 32 and a 400-point scale.
 
-Each published snapshot stays fixed. Unpublishing retires its rating and removes it from matchmaking. Republishing starts a new record. Share links contain a copy that remains accessible after unpublishing.
+Each published snapshot stays fixed. Unpublishing retires its rating and removes it from matchmaking. Republishing starts a new record. Sharing exports only the portrait image. Existing team links still display a read-only snapshot after unpublishing.
 
 Open **Profile** or **Publish team** to create an account or sign in with email and password. Confirm your email before signing in. Only registered accounts can publish. Guest voting and registered accounts have separate voting histories. Clearing browser storage can create a new guest identity. Before a wide launch, verify authentication rate limits, quotas, alerting and the moderation queue in staging. The migration tests use embedded PostgreSQL with stand-ins for Supabase roles and users.
 
@@ -61,7 +61,11 @@ join public.teams t on t.id=r.team where reviewed_at is null group by t.id;
 
 ## Accounts and saves
 
-Guest teams stay in this browser. Signed-in teams use private cloud saves (up to 200 per account). In the team menu, choose **Import from this browser** to open a guest team, then save it to make an account copy. Import leaves the guest original intact. Drafts and trainer presets are device-local and separated by account ID. Browser storage is accessible to other people using the same browser profile, so use separate browser profiles on shared devices.
+With Supabase configured, guests can build teams and recover a local draft. **Save team** and **Publish team** open account creation with a sign-in option. After authentication, the original tab resumes the action with the current team. Saving creates a private cloud copy (up to 200 per account). Publishing creates a separate public snapshot.
+
+Guests can copy a portrait or share it through the device once per browser profile. Opening the dialog, canceling a share, failing to copy or downloading a wallpaper does not use the allowance. The app records a successful share in browser storage. Clearing that storage resets the allowance.
+
+If this browser has older local saves, **Import from this browser** opens one for saving to the account. Import leaves the original intact. Drafts and trainer presets are device-local and separated by account ID. Browser storage is accessible to other people using the same browser profile, so use separate browser profiles on shared devices.
 
 Apply the accounts migration before enabling cloud saves. Enable confirmed email authentication and allowlist the app root as a Supabase redirect URL. Open PKCE recovery links in the requesting browser. Verify password recovery, cross-device saves and deletion using disposable staging accounts. Deletion requires a recent password sign-in. It removes private saves, retires public teams, anonymizes previous votes and clears that account's drafts and presets on the current browser. Copies shared by link, guest saves and browser data on other devices remain.
 

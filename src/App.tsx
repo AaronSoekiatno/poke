@@ -4,15 +4,16 @@ import { Rank, RankPlaceholder } from "./components/Rank";
 import "./styles/rank.css";
 import type { MenuState } from "./components/TeamMenu";
 import { SiteHeader, type Page } from "./components/SiteHeader";
-import { AccountScope, PublishIntent } from "./services/workspace";
+import { AccountScope, PendingTeam, type TeamIntent } from "./services/workspace";
 import { lazy, useCallback, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PokedexControls } from "./components/PokedexControls";
 import { PokedexScreen } from "./components/PokedexScreen";
 import { TeamPanel } from "./components/TeamPanel";
 import { usePokemon } from "./hooks/usePokemon";
 import { useTeam } from "./hooks/useTeam";
-import type { DexEntry, Pokemon } from "./types";
-import { readTeamLink, type SharedTeam } from "./services/teamLink";
+import type { Pokemon } from "./types";
+import { PublishedPortrait } from "./components/PublishedPortrait";
+import { readTeamLink } from "./services/teamLink";
 
 const ProfileAccount = lazy(() => import("./components/ProfileAccount"));
 const PokemonPickerModal = lazy(() => import("./components/PokemonPickerModal").then(module => ({ default: module.PokemonPickerModal })));
@@ -20,7 +21,12 @@ const EmailForm = lazy(() => import("./components/EmailForm"));
 const Profile = lazy(() => import("./components/Profile").then(module => ({ default: module.Profile })));
 
 export default function App() {
-  const [hash] = useState(() => location.hash);
+  const [hash, setHash] = useState(() => location.hash);
+  useEffect(() => {
+    const update = () => setHash(location.hash);
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
   const shared = hash.startsWith("#team=");
   const catalog = usePokemon(shared);
   if (!shared) return <Builder />;
@@ -30,12 +36,21 @@ export default function App() {
         <button className="landing-button" onClick={catalog.clearError}>Retry</button></> : <div className="placeholder shared-preview" aria-hidden="true" />}
     </main>
   );
-  const initial = readTeamLink(hash, catalog.list);
-  return <Builder initial={initial ?? undefined} catalog={catalog.list} invalid={!initial} />;
+  // Legacy links display a snapshot without passing it to the editor.
+  const entry = readTeamLink(hash, catalog.list);
+  return (
+    <main className="landing shared-view">
+      <div className="build-intro">
+        <h1>{entry ? entry.name || "Shared team" : "Invalid team link"}</h1>
+        <a className="landing-button" href={import.meta.env.BASE_URL}>Build your own team</a>
+      </div>
+      {entry && <div className="rank-card"><PublishedPortrait entry={entry} catalog={catalog.list} /></div>}
+    </main>
+  );
 }
 
-function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?: DexEntry[]; invalid?: boolean }) {
-  const [page, setPage] = useState<Page>(catalog ? "customize" : "rank");
+function Builder() {
+  const [page, setPage] = useState<Page>("rank");
   const home = useRef<HTMLElement>(null);
   const builder = useRef<HTMLElement>(null);
   const profile = page === "profile";
@@ -44,12 +59,14 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
   const signedIn = !!user && !user.is_anonymous;
 
   const [menuState, setMenuState] = useState<MenuState>(null);
-  const intent = useRef<SharedTeam | null>(null);
-  const [incoming, setIncoming] = useState<{ owner: string; team: SharedTeam } | null>(null);
+  const intent = useRef<TeamIntent | null>(null);
+  const [incoming, setIncoming] = useState<{ owner: string; intent: TeamIntent } | null>(null);
   const [recoveryOwner, setRecoveryOwner] = useState("");
   const onSession = useCallback((next: User | null, reset = false) => {
     if (next && !next.is_anonymous && intent.current) {
-      setIncoming({ owner: next.id, team: intent.current });
+      setIncoming({ owner: next.id, intent: intent.current });
+      setPage("customize");
+      setMenuState(intent.current.action === "save" ? "save" : null);
       intent.current = null;
     }
     if (!next || next.is_anonymous) {
@@ -111,44 +128,27 @@ function Builder({ initial, catalog, invalid }: { initial?: SharedTeam; catalog?
       <SiteHeader recovery={!!owner && recoveryOwner === owner} finishRecovery={() => setRecoveryOwner("")}
         page={page} user={user} onNavigate={navigate} onSession={onSession} />
       {!ready ? <main className="landing"><RankPlaceholder /></main> : <AccountScope.Provider value={owner}>
-        <PublishIntent.Provider value={intent}>
-          <Workspace key={owner} user={user} owner={owner} profile={profile} initial={location.hash.startsWith("#team=") ? initial : undefined}
-            catalog={catalog} invalid={invalid} menuState={menuState} setMenuState={setMenuState}
-            home={home} builder={builder} navigate={navigate} incoming={incoming?.owner === owner ? incoming.team : null} />
-        </PublishIntent.Provider>
+        <PendingTeam.Provider value={intent}>
+          <Workspace key={owner} user={user} owner={owner} profile={profile}
+            menuState={menuState} setMenuState={setMenuState}
+            home={home} builder={builder} navigate={navigate} incoming={incoming?.owner === owner ? incoming.intent : null} />
+        </PendingTeam.Provider>
       </AccountScope.Provider>}
     </>
   );
 }
 
-function Workspace({ user, owner, profile, initial, catalog, invalid, menuState, setMenuState, home, builder, navigate, incoming }: {
-  user: User | null; owner: string; profile: boolean; initial?: SharedTeam; catalog?: DexEntry[]; invalid?: boolean;
+function Workspace({ user, owner, profile, menuState, setMenuState, home, builder, navigate, incoming }: {
+  user: User | null; owner: string; profile: boolean;
   menuState: MenuState; setMenuState: (value: MenuState) => void; navigate: (page: Page) => void;
   home: React.RefObject<HTMLElement | null>; builder: React.RefObject<HTMLElement | null>;
-  incoming: SharedTeam | null;
+  incoming: TeamIntent | null;
 }) {
   const signedIn = !!user && !user.is_anonymous;
   const [activeSlot, setActiveSlot] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const lineup = useTeam(initial, owner, incoming);
-  const dex = usePokemon(configured || pickerOpen || lineup.teamIds.size > 0, catalog);
-  useEffect(() => {
-    if (!lineup.shared && location.hash.startsWith("#team=")) history.replaceState(null, "", location.pathname + location.search);
-  }, [lineup.shared]);
-  useEffect(() => {
-    // Pasting a second team link in this tab only changes the URL fragment.
-    function openLink(event: HashChangeEvent) {
-      if (!location.hash.startsWith("#team=")) return;
-      if (lineup.menu.dirty && !window.confirm("Discard unsaved changes to this team?")) {
-        history.replaceState(null, "", event.oldURL);
-        return;
-      }
-      lineup.discardDraft();
-      location.reload();
-    }
-    window.addEventListener("hashchange", openLink);
-    return () => window.removeEventListener("hashchange", openLink);
-  }, [lineup.menu.dirty, lineup.discardDraft]);
+  const lineup = useTeam(owner, incoming?.snapshot);
+  const dex = usePokemon(configured || pickerOpen || lineup.teamIds.size > 0);
 
   function openPicker(index: number) {
     setActiveSlot(index);
@@ -188,18 +188,14 @@ function Workspace({ user, owner, profile, initial, catalog, invalid, menuState,
         </section>
         <section className="landing" ref={builder} id="build" aria-labelledby="build-title">
           <div className="build-intro">
-            {invalid && !lineup.menu.dirty && !lineup.menu.selectedName && <p role="alert">Invalid team link. Ask for a new link.</p>}
-            <h1 id="build-title">{lineup.shared ? initial?.name || "Shared team" : "Build your own team"}</h1>
-            {lineup.shared ? <>
-              <p>Edit your own copy or start with six empty slots.</p>
-              <button className="landing-button" onClick={lineup.menu.newTeam}>Build your own team</button>
-            </> : <p>Choose your six. Create your graphic.</p>}
+            <h1 id="build-title">Build your own team</h1>
+            <p>Choose your six. Create your graphic.</p>
           </div>
           {lineup.cloudFailed && <p role="alert">Could not load cloud saves. <button className="rank-skip" onClick={lineup.refreshCloud}>Retry</button></p>}
           <div className="dex" inert={lineup.saving || lineup.loading}>
             <section className="panel">
               <TeamPanel signedIn={signedIn} onPublished={() => navigate("profile")} team={lineup.team} catalog={dex.list} onMove={lineup.move} menu={lineup.menu}
-                locked={lineup.locked}
+                locked={lineup.locked} resume={incoming?.snapshot.team === lineup.team ? incoming.action : undefined}
                 scene={lineup.scene} onChangeBackground={lineup.cycleBackground}
                 menuState={menuState} setMenuState={setMenuState}
                 formation={lineup.formation} onFormation={lineup.selectFormation}

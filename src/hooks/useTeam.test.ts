@@ -3,6 +3,9 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { starter } from "../services/trainer";
 import { useTeam } from "./useTeam";
 
+// Exercise standalone browser storage even when local Supabase credentials are present.
+vi.mock("../services/auth", () => ({ client: null }));
+
 const member = { id: 25, name: "Pikachu", imageUrl: "/pikachu.png" };
 const team = [member, null, null, null, null, null];
 
@@ -53,23 +56,6 @@ test("a saved team's draft preserves custom positions until discard is confirmed
   retry.unmount();
   expect(renderHook(() => useTeam()).result.current.menu.dirty).toBe(false);
   expect(localStorage.getItem("pokemonTeams")).toBe(original);
-});
-
-test("shared link edits stay separate from the regular draft and other links", ({ onTestFinished }) => {
-  const first = renderHook(() => useTeam());
-  act(() => first.result.current.cycleBackground());
-  first.unmount();
-  const link = { team, name: "Shared", formation: null, scene: 0, avatarSize: 90 };
-  history.replaceState(null, "", "#team=one");
-  onTestFinished(() => history.replaceState(null, "", "/"));
-  const shared = renderHook(() => useTeam(link));
-  expect(shared.result.current.scene).toBe(0);
-  act(() => shared.result.current.applyAvatar(70, starter));
-  shared.unmount();
-  expect(renderHook(() => useTeam(link)).result.current.avatarSize).toBe(70);
-  history.replaceState(null, "", "#team=two");
-  expect(renderHook(() => useTeam(link)).result.current.avatarSize).toBe(90);
-  expect(renderHook(() => useTeam()).result.current).toMatchObject({ scene: 1, avatarSize: 90 });
 });
 
 test("malformed drafts are ignored and a failed manual save leaves edits recoverable", ({ onTestFinished }) => {

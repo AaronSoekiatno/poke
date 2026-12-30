@@ -82,7 +82,7 @@ function PublishedCard({ entry, catalog, busy, failed, remove }: {
       <div><dt>Total votes</dt><dd>{total}</dd></div>
     </dl>
     <footer>
-      <SharePortrait snapshot={entry} renderFile={renderFile} />
+      <SharePortrait renderFile={renderFile} />
       <button className="rank-skip" disabled={busy} onClick={remove}>Unpublish</button>
     </footer>
     {failed && <p role="alert">Could not unpublish this team. Try again.</p>}

@@ -92,8 +92,7 @@ test("email registration waits for confirmation and password sign-in opens Profi
 
 test("publishing sign-up focuses invalid fields and clears each error independently", () => {
   auth.signUp.mockClear();
-  render(<EmailForm publishing />);
-  fireEvent.click(screen.getByText("Create account"));
+  render(<EmailForm action="publish" />);
   const email = screen.getByLabelText("Email");
   const password = screen.getByLabelText("Password");
   const submit = screen.getByRole("button", { name: "Create account" });
@@ -172,6 +171,7 @@ test("an existing registered session can sign out from Profile and see the email
 test("password recovery sends an email and handles a recovery session on Profile", async () => {
   auth.resetPasswordForEmail.mockResolvedValueOnce({ error: null });
   const form = render(<EmailForm />);
+  expect(screen.getByRole("button", { name: "Sign in" }).nextElementSibling).toBe(screen.getByText("Forgot password?"));
   fireEvent.click(screen.getByText("Forgot password?"));
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "trainer@example.com" } });
   fireEvent.click(screen.getByText("Send reset link"));

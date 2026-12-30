@@ -12,7 +12,7 @@ function openTeamMenu() {
   fireEvent.click(within(document.querySelector(".save-menu h2")!).getByRole("button"));
 }
 
-test("a shared team with a matching name opens as a separate copy and can be cleared", async () => {
+test("legacy links show a read-only portrait without changing saved teams", async () => {
   const original = JSON.stringify([saved]);
   localStorage.setItem("pokemonTeams", original);
   const member = { id: 25, name: "pikachu", imageUrl: "/pikachu.png" };
@@ -25,18 +25,13 @@ test("a shared team with a matching name opens as a separate copy and can be cle
   }));
   try {
     render(<App />);
-    expect(await screen.findByLabelText("Slot 1, Pikachu")).toBeVisible();
-    expect(screen.getByText("Leader")).toBeVisible();
-    expect(await screen.findByRole("button", { name: "Publish team" })).toBeVisible();
-    expect(screen.queryByRole("switch", { name: "Shadows" })).toBeNull();
-    expect(screen.getByLabelText("Team portrait").style.backgroundImage).toContain("stadium.svg");
-    fireEvent.click(screen.getByRole("button", { name: "Save team" }));
-    expect(screen.getByLabelText("Team name")).toHaveValue("");
-    fireEvent.click(screen.getByLabelText("Cancel"));
-    fireEvent.click(screen.getByRole("button", { name: "Build your own team" }));
-    expect(screen.getAllByLabelText(/^Slot \d, empty$/)).toHaveLength(6);
+    const portrait = await screen.findByLabelText("Team portrait");
+    expect(portrait.style.backgroundImage).toContain("stadium.svg");
+    expect(portrait.querySelectorAll(".member")).toHaveLength(1);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("link", { name: "Build your own team" })).toHaveAttribute("href", "/");
     expect(localStorage.getItem("pokemonTeams")).toBe(original);
-    expect(location.hash).toBe("");
+    expect(localStorage.getItem("pokemonDraft.v1")).toBeNull();
   } finally {
     history.replaceState(null, "", "/");
   }

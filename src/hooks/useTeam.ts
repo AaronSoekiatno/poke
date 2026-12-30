@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { changeLibrary, clearDraft, conflictMessage, damagedMessage, loadDraft, readLibrary, storageKey, storeDraft } from "../services/teamStorage";
 import { changeCloud, cloudChange, readCloud } from "../services/cloudTeams";
+import { configured } from "../services/ranking";
 import type { Pokemon, SavedTeam, Team } from "../types";
 import { names, smart, type Formation } from "../services/formations";
 import { backgrounds, type SharedTeam } from "../services/teamLink";
 import { isTrainer, type Trainer } from "../services/trainer";
 
-export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | null = null) {
-  const [source] = useState(() => link ? location.hash : "");
-  const [draft] = useState(() => incoming ? undefined : loadDraft(source, owner));
-  const initial = incoming ?? draft ?? link;
+export function useTeam(owner = "", incoming: SharedTeam | null = null) {
+  const requiresAccount = configured && !owner;
+  const [draft] = useState(() => incoming ? undefined : loadDraft("", owner));
+  const initial = incoming ?? draft;
   const [team, setTeam] = useState<Team>(() => initial?.team ?? Array(6).fill(null));
   const [formation, setFormation] = useState<Formation | null>(initial ? initial.formation : smart);
   const [avatarSize, setAvatarSize] = useState(initial?.avatarSize ?? 90);
@@ -33,7 +34,7 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
     });
   }, [owner]);
   const savedTeams = library.teams;
-  const [base, setBase] = useState(() => draft?.base ?? (draft && !link
+  const [base, setBase] = useState(() => draft?.base ?? (draft
     ? savedTeams.find(t => t.name === draft.name) : undefined));
   useEffect(() => {
     function refresh(event: StorageEvent) {
@@ -51,10 +52,9 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
   }, [owner, refreshCloud]);
   const [selectedName, setSelectedName] = useState(() => {
     const name = initial?.name.trim() ?? "";
-    if (draft && !link && savedTeams.some(t => t.name === name)) return name;
+    if (draft && savedTeams.some(t => t.name === name)) return name;
     return savedTeams.some(t => t.name.toLowerCase() === name.toLowerCase()) ? "" : name;
   });
-  const [shared, setShared] = useState(!!link);
   const [dirty, setDirty] = useState(!!draft);
   const [locked, setLocked] = useState(false);
   const stale = !!base && !loading && !cloudFailed && !savedTeams.some(t => base.id
@@ -78,15 +78,14 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
       discardDraft();
       return;
     }
-    const origin = shared ? source : "";
     try {
-      const raw = storeDraft(origin, { base, name: selectedName, team, formation, avatarSize, trainer, scene }, owner);
-      lastDraft.current = { source: origin, raw };
+      const raw = storeDraft("", { base, name: selectedName, team, formation, avatarSize, trainer, scene }, owner);
+      lastDraft.current = { source: "", raw };
       setDraftFailed(false);
     } catch {
       setDraftFailed(true);
     }
-  }, [owner, base, dirty, shared, source, selectedName, team, formation, avatarSize, trainer, scene, discardDraft]);
+  }, [owner, base, dirty, selectedName, team, formation, avatarSize, trainer, scene, discardDraft]);
 
   const teamIds = new Set(team.flatMap(member => member ? [member.id] : []));
 
@@ -137,7 +136,6 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
   function displayTeam(selected?: SavedTeam) {
     setBase(selected);
     setLocked(false);
-    setShared(false);
     // Keep the first occurrence in older saves that allowed duplicates.
     const seen = new Set<number>();
     const members = selected?.team.map(member => {
@@ -162,6 +160,7 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
 
   const [saving, setSaving] = useState(false);
   function persist(record: SavedTeam | null, done: (teams: SavedTeam[]) => void) {
+    if (record && requiresAccount) return false;
     function failed(error: unknown) {
       if (owner) refreshCloud();
       else setLibrary(readLibrary());
@@ -205,7 +204,7 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
   function renameTeam(value: string) {
     const name = value.trim();
     if (nameError(name)) return false;
-    if (base && !stale) return persist({ ...base, name }, () => setSelectedName(name));
+    if (base && !stale && !requiresAccount) return persist({ ...base, name }, () => setSelectedName(name));
     setBase(undefined);
     setDirty(true);
     setSelectedName(name);
@@ -222,7 +221,6 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
       trainer,
     };
     return persist(record, () => {
-      setShared(false);
       setSelectedName(name);
       setDirty(false);
     });
@@ -244,12 +242,12 @@ export function useTeam(link?: SharedTeam, owner = "", incoming: SharedTeam | nu
   const collision = !base && savedTeams.some(t => t.name.toLowerCase() === selectedName.toLowerCase());
   return {
     locked, setLocked, scene, cycleBackground,
-    team, teamIds, place, move, formation, selectFormation, avatarSize, trainer, applyAvatar, shared, discardDraft,
+    team, teamIds, place, move, formation, selectFormation, avatarSize, trainer, applyAvatar,
     saving, loading, cloudFailed, refreshCloud,
     storageError: library.damaged ? damagedMessage : stale ? conflictMessage :
       storageError || (draftFailed ? "Could not update your draft. Check your browser storage." : ""),
     menu: {
-      owner, resumePublish: !!incoming && team === incoming.team, importGuest,
+      owner, requiresAccount, loading, importGuest,
       selectedName: stale || collision ? "" : selectedName, savedTeams, dirty: dirty || stale,
       isSaved, nameError, newTeam, renameTeam, saveTeam, loadTeam, deleteTeam,
     },

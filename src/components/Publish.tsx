@@ -1,40 +1,18 @@
-import EmailForm from "./EmailForm";
-import { PublishIntent } from "../services/workspace";
-import { useContext, useLayoutEffect, useRef, useState } from "react";
+import TeamAccountDialog from "./TeamAccountDialog";
+import { useLayoutEffect, useState } from "react";
 import type { SharedTeam } from "../services/teamLink";
 import { configured, publish } from "../services/ranking";
-
-function PublishSignIn({ dismiss }: { dismiss: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
-
-  return <dialog ref={dialog} className="publish-login" aria-labelledby="publish-login-title"
-    onCancel={dismiss} onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
-    <EmailForm publishing />
-    <button className="login-close" type="button" aria-label="Close sign-in" onClick={dismiss}>×</button>
-  </dialog>;
-}
 
 export function Publish({ signedIn, snapshot, onPublished, resume = false }: {
   resume?: boolean;
   signedIn: boolean; snapshot: SharedTeam; onPublished: () => void;
 }) {
   const [open, setOpen] = useState(resume);
-  const intent = useContext(PublishIntent);
   const login = configured && !signedIn;
   useLayoutEffect(() => {
     // Signing out from Profile must not open a dialog in the hidden builder.
     if (login) setOpen(false);
   }, [login]);
-  useLayoutEffect(() => {
-    if (!open || !login) return;
-    intent.current = snapshot;
-    return () => { intent.current = null; };
-  }, [open, login, intent, snapshot]);
   const [name, setName] = useState(resume ? snapshot.name : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -68,7 +46,7 @@ export function Publish({ signedIn, snapshot, onPublished, resume = false }: {
         setError("");
         setOpen(!open);
       }}>Publish team</button>
-    {open && (login ? <PublishSignIn dismiss={() => setOpen(false)} /> : <div className="publish-box">
+    {open && (login ? <TeamAccountDialog action="publish" snapshot={snapshot} dismiss={() => setOpen(false)} /> : <div className="publish-box">
       {!complete ? <p>Choose six different Pokémon to publish your team.</p> :
         <form onSubmit={event => { event.preventDefault(); void submit(); }}>
           <p>This portrait and name will be public. Later edits won’t change the published copy.</p>

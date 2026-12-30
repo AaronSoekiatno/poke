@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { client, emailAuth } from "../services/auth";
 
-export function ForgotPassword({ close, publishing }: { close: () => void; publishing: boolean }) {
+export function ForgotPassword({ close, titleId }: { close: () => void; titleId?: string }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(false);
@@ -27,7 +27,7 @@ export function ForgotPassword({ close, publishing }: { close: () => void; publi
   }
 
   return <form className="email-form" onSubmit={send}>
-    <h2 id={publishing ? "publish-login-title" : undefined}>Reset password</h2>
+    <h2 id={titleId}>Reset password</h2>
     {sent ? <p role="status">If that email has an account, open the link in this browser to reset your password.</p> :
       <>
         <label className="email-field">Email<input autoFocus name="email" type="email" required autoComplete="email" /></label>
