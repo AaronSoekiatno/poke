@@ -8,6 +8,7 @@ import { hasRankingPool, nextMatch, reportTeam, vote } from "../services/ranking
 import { backgrounds, type SharedTeam } from "../services/teamLink";
 
 const GoalDialog = lazy(() => import("./GoalDialog"));
+const rankingQuestion = "Which team has the better lineup?";
 
 async function fetchMatch(catalog: DexEntry[], previous?: string) {
   const next = await nextMatch(catalog, previous);
@@ -37,7 +38,7 @@ async function fetchMatch(catalog: DexEntry[], previous?: string) {
 export function RankPlaceholder() {
   return <div className="placeholder" aria-hidden="true">
     <div className="build-intro">
-      <h1>Which team dynamic is better?</h1>
+      <h1>{rankingQuestion}</h1>
       <p>Pick a team. Your choice stays for the next round.</p>
       <div className="goal-space" />
     </div>
@@ -171,7 +172,7 @@ function MatchView({ matchup, pair, catalog, count, advancing, failed, focusFirs
   }
   return <>
     <div className="build-intro">
-      <h1>Which team dynamic is better?</h1>
+      <h1>{rankingQuestion}</h1>
       <p>{result ? result.total + (result.total === 1 ? " vote" : " votes") + " in this matchup" : "Pick a team. Your choice stays for the next round."}</p>
       <DailyGoal count={count} />
     </div>
